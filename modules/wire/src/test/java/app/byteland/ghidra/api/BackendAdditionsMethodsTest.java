@@ -52,6 +52,7 @@ class BackendAdditionsMethodsTest {
     final AtomicReference<NamespaceQuery> namespaceQuery = new AtomicReference<>();
     final AtomicReference<List<String>> namespaceCreate = new AtomicReference<>();
     final AtomicReference<String> namespaceDelete = new AtomicReference<>();
+    final AtomicReference<List<Object>> symbolPatch = new AtomicReference<>();
     final AtomicReference<String> createDataAddress = new AtomicReference<>();
     final AtomicReference<DataTypeReference> createDataType = new AtomicReference<>();
     final AtomicReference<Integer> createDataLength = new AtomicReference<>();
@@ -69,6 +70,30 @@ class BackendAdditionsMethodsTest {
               (method, args) -> {
                 invoked.add("symbol." + method);
                 return switch (method) {
+                  case "renameSymbol" -> {
+                    symbolPatch.set(new ArrayList<>(List.of("rename", args[0], args[1])));
+                    yield null;
+                  }
+                  case "moveSymbol" -> {
+                    List<Object> calls = symbolPatch.get();
+                    if (calls == null) {
+                      calls = new ArrayList<>(List.of("rename", 0L, ""));
+                    }
+                    calls.add("move");
+                    calls.add(args[0]);
+                    calls.add(args[1]);
+                    symbolPatch.set(calls);
+                    yield null;
+                  }
+                  case "getSymbol" -> new SymbolResource(
+                      String.valueOf(args[0]),
+                      "g_ticks",
+                      "ram:00001000",
+                      "/net",
+                      "Label",
+                      "USER_DEFINED",
+                      false,
+                      null);
                   case "createSymbol" -> {
                     CreateSymbol request = (CreateSymbol) args[0];
                     createdSymbol.set(request);
@@ -301,6 +326,17 @@ class BackendAdditionsMethodsTest {
         Map.of("deleted", true),
         registry.dispatch("namespace.delete", Map.of("selector", Map.of("path", "/net"))));
     assertEquals("/net", calls.namespaceDelete.get());
+
+    // symbol.patch moves a symbol when patch.namespace is supplied (rename + move).
+    Map<?, ?> patched =
+        (Map<?, ?>)
+            registry.dispatch(
+                "symbol.patch",
+                Map.of(
+                    "selector", Map.of("id", "42"),
+                    "patch", Map.of("name", "g_ticks", "namespace", "/net")));
+    assertEquals("/net", patched.get("namespace"));
+    assertEquals(List.of("rename", 42L, "g_ticks", "move", 42L, "/net"), calls.symbolPatch.get());
 
     assertThrows(
         ApiException.class,

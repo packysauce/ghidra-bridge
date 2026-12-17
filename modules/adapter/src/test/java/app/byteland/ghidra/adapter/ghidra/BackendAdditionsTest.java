@@ -73,6 +73,11 @@ class BackendAdditionsTest {
             NamespaceResource inner = symbols.createNamespace("/net", "inner");
             assertEquals("/net/inner", inner.path());
             assertEquals("/net", inner.parentPath());
+            symbols.moveSymbol(Long.parseLong(label.id()), "/net");
+            var moved =
+                program.getSymbolTable().getSymbol(Long.parseLong(label.id()));
+            assertNotNull(moved);
+            assertEquals("net", moved.getParentNamespace().getName());
             SymbolResource cls =
                 symbols.createSymbol(
                     new SymbolService.CreateSymbol("ram:1000", "Packet", "class", "/net", false));

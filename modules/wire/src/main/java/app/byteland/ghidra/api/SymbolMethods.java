@@ -127,17 +127,25 @@ final class SymbolMethods implements ApiMethodProvider {
                 idSelector,
                 ApiVocabulary.PATCH,
                 WireSchema.object(
-                    Map.of(ApiVocabulary.NAME, WireSchema.nonBlankString()), ApiVocabulary.NAME)),
+                    ApiSchemaCatalog.props(
+                        ApiVocabulary.NAME, WireSchema.nonBlankString(),
+                        ApiVocabulary.NAMESPACE, WireSchema.nonBlankString()),
+                    ApiVocabulary.NAME)),
             ApiVocabulary.SELECTOR,
             ApiVocabulary.PATCH),
         ApiSchemaCatalog.symbolFields(),
         List.of("id"),
         request -> {
           long id = longId(selector(request), "id");
+          Map<String, Object> patch = patch(request);
           registry
               .services()
               .symbolService()
-              .renameSymbol(id, text(patch(request), ApiVocabulary.NAME));
+              .renameSymbol(id, text(patch, ApiVocabulary.NAME));
+          String namespace = optionalText(patch, ApiVocabulary.NAMESPACE);
+          if (namespace != null) {
+            registry.services().symbolService().moveSymbol(id, namespace);
+          }
           return registry.services().symbolService().getSymbol(id);
         });
   }

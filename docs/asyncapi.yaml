@@ -12719,6 +12719,9 @@
                       "name":
                         "minLength": !!int "1"
                         "type": "string"
+                      "namespace":
+                        "minLength": !!int "1"
+                        "type": "string"
                     "required":
                     - "name"
                     "type": "object"
@@ -17514,6 +17517,9 @@
                                   "name":
                                     "minLength": !!int "1"
                                     "type": "string"
+                                  "namespace":
+                                    "minLength": !!int "1"
+                                    "type": "string"
                                 "required":
                                 - "name"
                                 "type": "object"
@@ -22050,6 +22056,9 @@
                       "additionalProperties": !!bool "false"
                       "properties":
                         "name":
+                          "minLength": !!int "1"
+                          "type": "string"
+                        "namespace":
                           "minLength": !!int "1"
                           "type": "string"
                       "required":
@@ -36868,6 +36877,9 @@
           "additionalProperties": !!bool "false"
           "properties":
             "name":
+              "minLength": !!int "1"
+              "type": "string"
+            "namespace":
               "minLength": !!int "1"
               "type": "string"
           "required":

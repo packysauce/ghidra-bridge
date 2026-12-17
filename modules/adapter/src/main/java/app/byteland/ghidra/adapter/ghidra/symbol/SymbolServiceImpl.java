@@ -30,6 +30,12 @@ public final class SymbolServiceImpl implements SymbolService {
   }
 
   @Override
+  public void moveSymbol(long symbolId, String namespacePath) {
+    SymbolMutations.moveSymbol(
+        context, SymbolQueries.getSymbolById(context, symbolId), namespacePath);
+  }
+
+  @Override
   public SymbolResource createSymbol(CreateSymbol request) {
     return SymbolMutations.createSymbol(context, request);
   }

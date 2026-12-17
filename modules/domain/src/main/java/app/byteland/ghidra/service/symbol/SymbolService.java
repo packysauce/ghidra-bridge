@@ -43,6 +43,13 @@ public interface SymbolService {
   void renameSymbol(long symbolId, String newName);
 
   /**
+   * Moves a symbol into another namespace (path "/" or "/net/inner").
+   */
+  default void moveSymbol(long symbolId, String namespacePath) {
+    throw new UnsupportedOperationException("moveSymbol");
+  }
+
+  /**
    * Creates a label, class, namespace, or function symbol.
    */
   SymbolResource createSymbol(CreateSymbol request);

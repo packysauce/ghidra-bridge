@@ -6,6 +6,7 @@ import app.byteland.ghidra.service.symbol.NamespaceResource;
 import app.byteland.ghidra.service.symbol.SymbolResource;
 import app.byteland.ghidra.service.symbol.SymbolService.CreateSymbol;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.listing.CircularDependencyException;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.symbol.Namespace;
 import ghidra.program.model.symbol.SourceType;
@@ -21,6 +22,20 @@ final class SymbolMutations {
 
   static void renameSymbol(GhidraSession context, Symbol symbol, String newName) {
     ScriptSymbolRenamer.rename(context, symbol, newName);
+  }
+
+  static void moveSymbol(GhidraSession context, Symbol symbol, String namespacePath) {
+    if (namespacePath == null || namespacePath.isBlank()) {
+      throw new IllegalArgumentException("namespace path is required");
+    }
+    Namespace target = NamespaceSupport.resolve(context.currentProgram(), namespacePath);
+    try {
+      symbol.setNamespace(target);
+    } catch (DuplicateNameException | InvalidInputException | CircularDependencyException error) {
+      throw new IllegalArgumentException(
+          "unable to move symbol " + symbol.getName() + ": " + error.getMessage(), error);
+    }
+    symbol.setSource(SourceType.USER_DEFINED);
   }
 
   static SymbolResource createSymbol(GhidraSession context, CreateSymbol request) {
