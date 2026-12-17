@@ -347,14 +347,16 @@ class BackendAdditionsMethodsTest {
         registry.dispatch(
             "data_unit.clear",
             Map.of(
-                "selector", Map.of("address", "ram:1000"),
+                "selector", Map.of("kind", "address", "address", "ram:1000"),
                 "length", 4)));
     assertEquals(java.util.Arrays.asList("ram:1000", null, 4), calls.clearedData.get());
     assertEquals(
         Map.of("cleared", true),
         registry.dispatch(
             "data_unit.clear",
-            Map.of("selector", Map.of("start", "ram:1000", "end", "ram:1003"))));
+            Map.of(
+                "selector",
+                Map.of("kind", "range", "start", "ram:1000", "end", "ram:1003"))));
     assertEquals(java.util.Arrays.asList("ram:1000", "ram:1003", null), calls.clearedData.get());
 
     Map<?, ?> local =

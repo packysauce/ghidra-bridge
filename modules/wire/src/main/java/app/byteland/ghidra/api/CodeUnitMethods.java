@@ -105,12 +105,17 @@ final class CodeUnitMethods implements ApiMethodProvider {
     Map<String, Object> clearSelector =
         WireSchema.oneOf(
             WireSchema.object(
-                ApiSchemaCatalog.props(ApiVocabulary.ADDRESS, WireSchema.nonBlankString()),
+                ApiSchemaCatalog.props(
+                    ApiVocabulary.KIND, WireSchema.stringEnum(ApiVocabulary.ADDRESS),
+                    ApiVocabulary.ADDRESS, WireSchema.nonBlankString()),
+                ApiVocabulary.KIND,
                 ApiVocabulary.ADDRESS),
             WireSchema.object(
                 ApiSchemaCatalog.props(
+                    ApiVocabulary.KIND, WireSchema.stringEnum("range"),
                     ApiVocabulary.START, WireSchema.nonBlankString(),
                     ApiVocabulary.END, WireSchema.nonBlankString()),
+                ApiVocabulary.KIND,
                 ApiVocabulary.START,
                 ApiVocabulary.END));
     registry.writeResult(
@@ -125,12 +130,14 @@ final class CodeUnitMethods implements ApiMethodProvider {
         ApiSchemaCatalog.CLEARED_RECEIPT_SCHEMA,
         request -> {
           Map<String, Object> selected = selector(request);
-          String address = optionalText(selected, ApiVocabulary.ADDRESS);
-          if (address != null) {
+          if (ApiVocabulary.ADDRESS.equals(text(selected, ApiVocabulary.KIND))) {
             registry
                 .services()
                 .listingService()
-                .clearDataUnits(address, null, optionalInteger(request, ApiVocabulary.LENGTH));
+                .clearDataUnits(
+                    text(selected, ApiVocabulary.ADDRESS),
+                    null,
+                    optionalInteger(request, ApiVocabulary.LENGTH));
           } else {
             registry
                 .services()

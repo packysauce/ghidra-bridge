@@ -9103,7 +9103,12 @@
                         "address":
                           "minLength": !!int "1"
                           "type": "string"
+                        "kind":
+                          "enum":
+                          - "address"
+                          "type": "string"
                       "required":
+                      - "kind"
                       - "address"
                       "type": "object"
                     - "additionalProperties": !!bool "false"
@@ -9111,10 +9116,15 @@
                         "end":
                           "minLength": !!int "1"
                           "type": "string"
+                        "kind":
+                          "enum":
+                          - "range"
+                          "type": "string"
                         "start":
                           "minLength": !!int "1"
                           "type": "string"
                       "required":
+                      - "kind"
                       - "start"
                       - "end"
                       "type": "object"
@@ -15742,7 +15752,12 @@
                                     "address":
                                       "minLength": !!int "1"
                                       "type": "string"
+                                    "kind":
+                                      "enum":
+                                      - "address"
+                                      "type": "string"
                                   "required":
+                                  - "kind"
                                   - "address"
                                   "type": "object"
                                 - "additionalProperties": !!bool "false"
@@ -15750,10 +15765,15 @@
                                     "end":
                                       "minLength": !!int "1"
                                       "type": "string"
+                                    "kind":
+                                      "enum":
+                                      - "range"
+                                      "type": "string"
                                     "start":
                                       "minLength": !!int "1"
                                       "type": "string"
                                   "required":
+                                  - "kind"
                                   - "start"
                                   - "end"
                                   "type": "object"
@@ -20270,7 +20290,12 @@
                           "address":
                             "minLength": !!int "1"
                             "type": "string"
+                          "kind":
+                            "enum":
+                            - "address"
+                            "type": "string"
                         "required":
+                        - "kind"
                         - "address"
                         "type": "object"
                       - "additionalProperties": !!bool "false"
@@ -20278,10 +20303,15 @@
                           "end":
                             "minLength": !!int "1"
                             "type": "string"
+                          "kind":
+                            "enum":
+                            - "range"
+                            "type": "string"
                           "start":
                             "minLength": !!int "1"
                             "type": "string"
                         "required":
+                        - "kind"
                         - "start"
                         - "end"
                         "type": "object"
@@ -27141,7 +27171,12 @@
               "address":
                 "minLength": !!int "1"
                 "type": "string"
+              "kind":
+                "enum":
+                - "address"
+                "type": "string"
             "required":
+            - "kind"
             - "address"
             "type": "object"
           - "additionalProperties": !!bool "false"
@@ -27149,10 +27184,15 @@
               "end":
                 "minLength": !!int "1"
                 "type": "string"
+              "kind":
+                "enum":
+                - "range"
+                "type": "string"
               "start":
                 "minLength": !!int "1"
                 "type": "string"
             "required":
+            - "kind"
             - "start"
             - "end"
             "type": "object"
