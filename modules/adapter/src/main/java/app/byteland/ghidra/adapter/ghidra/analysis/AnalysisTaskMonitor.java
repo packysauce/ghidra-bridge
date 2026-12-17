@@ -77,12 +77,6 @@ final class AnalysisTaskMonitor implements TaskMonitor {
     }
   }
 
-  @Deprecated(since = "10.3")
-  @Override
-  public void checkCanceled() throws CancelledException {
-    checkCancelled();
-  }
-
   @Override
   public void incrementProgress(long incrementAmount) {
     progress.updateAndGet(current -> Math.max(0, current + incrementAmount));
@@ -129,12 +123,6 @@ final class AnalysisTaskMonitor implements TaskMonitor {
   @Override
   public void clearCancelled() {
     cancelled = false;
-  }
-
-  @Deprecated(since = "10.3")
-  @Override
-  public void clearCanceled() {
-    clearCancelled();
   }
 
   Double percent() {
