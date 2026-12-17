@@ -119,4 +119,22 @@ public interface FunctionService {
    */
   void patchLocalVariable(
       String rawAddress, String variableName, String newName, DataTypeReference newDataType);
+
+  /**
+   * Creates a local variable in a function. Storage may be omitted to allocate stack space.
+   */
+  default void createLocalVariable(
+      String rawAddress,
+      String name,
+      DataTypeReference dataType,
+      VariableStorageReference storage) {
+    throw new UnsupportedOperationException("createLocalVariable");
+  }
+
+  /**
+   * Deletes a local variable from a function.
+   */
+  default void deleteLocalVariable(String rawAddress, String variableName) {
+    throw new UnsupportedOperationException("deleteLocalVariable");
+  }
 }

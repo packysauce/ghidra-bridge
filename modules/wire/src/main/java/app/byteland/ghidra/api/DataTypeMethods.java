@@ -1,5 +1,6 @@
 package app.byteland.ghidra.api;
 
+import static app.byteland.ghidra.api.ApiRegistry.bool;
 import static app.byteland.ghidra.api.ApiRegistry.dataType;
 import static app.byteland.ghidra.api.ApiRegistry.dataTypePath;
 import static app.byteland.ghidra.api.ApiRegistry.filter;
@@ -34,6 +35,47 @@ final class DataTypeMethods implements ApiMethodProvider {
   @Override
   public void register() {
     Map<String, Object> pathSelector = ApiRegistry.selectorSchema(ApiVocabulary.PATH);
+    Set<String> dataUnitFields =
+        Set.of(
+            ApiVocabulary.ADDRESS,
+            ApiVocabulary.LENGTH,
+            ApiVocabulary.DATA_TYPE,
+            "value",
+            "representation",
+            ApiVocabulary.BYTES);
+    registry.writeResource(
+        "data_type.apply",
+        MethodEffects.mutation(true, true),
+        "Apply a data type at an address, replacing conflicting data and optionally naming it.",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR,
+                ApiRegistry.addressSelector(),
+                ApiVocabulary.RESOURCE,
+                WireSchema.object(
+                    ApiSchemaCatalog.props(
+                        ApiVocabulary.DATA_TYPE, WireSchema.dataTypeReference(),
+                        ApiVocabulary.LENGTH, WireSchema.integer(1, Integer.MAX_VALUE),
+                        ApiVocabulary.NAME, WireSchema.nonBlankString(),
+                        ApiVocabulary.PRIMARY, WireSchema.bool()),
+                    ApiVocabulary.DATA_TYPE)),
+            ApiVocabulary.SELECTOR,
+            ApiVocabulary.RESOURCE),
+        dataUnitFields,
+        List.of(ApiVocabulary.ADDRESS),
+        request -> {
+          Map<String, Object> resource = resource(request);
+          return registry
+              .services()
+              .listingService()
+              .createDataUnit(
+                  text(selector(request), ApiVocabulary.ADDRESS),
+                  dataType(resource.get(ApiVocabulary.DATA_TYPE), "/resource/data_type"),
+                  optionalInteger(resource, ApiVocabulary.LENGTH),
+                  optionalText(resource, ApiVocabulary.NAME),
+                  bool(resource, ApiVocabulary.PRIMARY).orElse(null),
+                  true);
+        });
     registry.list(
         "data_type_category.list",
         ApiSchemaCatalog.listInput(

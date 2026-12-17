@@ -17,7 +17,7 @@ import ghidra.program.model.mem.MemoryBlock;
 import java.util.ArrayList;
 import java.util.List;
 
-final class ListingDescriptions {
+public final class ListingDescriptions {
   private ListingDescriptions() {}
 
   static CodeUnitResource toCodeUnitItem(
@@ -48,7 +48,7 @@ final class ListingDescriptions {
         AddressUtil.canonicalAddress(instruction.getFallThrough()));
   }
 
-  static DataUnitResource toDataItem(Data data, GhidraSession context) {
+  public static DataUnitResource toDataItem(Data data, GhidraSession context) {
     return new DataUnitResource(
         AddressUtil.canonicalAddress(data.getAddress()),
         data.getLength(),

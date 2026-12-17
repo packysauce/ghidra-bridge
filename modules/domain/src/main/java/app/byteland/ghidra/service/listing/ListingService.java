@@ -2,6 +2,7 @@ package app.byteland.ghidra.service.listing;
 
 import app.byteland.ghidra.service.AddressScanOptions;
 import app.byteland.ghidra.service.Page;
+import app.byteland.ghidra.service.datatype.DataTypeReference;
 import java.util.List;
 
 /**
@@ -46,4 +47,22 @@ public interface ListingService {
       FlowOverrideScope scope,
       List<FlowOverrideValue> expectedFlowOverrides,
       FlowOverrideValue flowOverride);
+
+  /**
+   * Applies a data type at an address, optionally naming/primary-labeling it.
+   * When replaceExisting is true, conflicting defined data is cleared.
+   */
+  DataUnitResource createDataUnit(
+      String rawAddress,
+      DataTypeReference dataType,
+      Integer length,
+      String name,
+      Boolean primary,
+      boolean replaceExisting);
+
+  /**
+   * Clears code units at an address (or a range). A null end clears the whole code unit at
+   * rawAddress unless length selects a bounded range.
+   */
+  void clearDataUnits(String rawAddress, String rawEndAddress, Integer length);
 }

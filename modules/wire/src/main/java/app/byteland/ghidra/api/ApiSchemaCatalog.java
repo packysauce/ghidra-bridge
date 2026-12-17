@@ -59,6 +59,8 @@ final class ApiSchemaCatalog {
       WireSchema.object(Map.of("shutdown", WireSchema.bool()), "shutdown");
   static final Map<String, Object> DELETED_RECEIPT_SCHEMA =
       WireSchema.object(Map.of("deleted", WireSchema.bool()), "deleted");
+  static final Map<String, Object> CLEARED_RECEIPT_SCHEMA =
+      WireSchema.object(Map.of("cleared", WireSchema.bool()), "cleared");
   static final Map<String, Object> MEMORY_WRITE_RECEIPT_SCHEMA =
       WireSchema.object(
           Map.of(
@@ -237,7 +239,15 @@ final class ApiSchemaCatalog {
         WireSchema.object(
             props(KIND, WireSchema.stringEnum("register"), "register", WireSchema.nonBlankString()),
             KIND,
-            "register"));
+            "register"),
+        WireSchema.object(
+            props(
+                KIND,
+                WireSchema.stringEnum("stack"),
+                "offset",
+                WireSchema.integer(Integer.MIN_VALUE, Integer.MAX_VALUE)),
+            KIND,
+            "offset"));
   }
 
   static Map<String, Object> dataTypeResourceSchema() {

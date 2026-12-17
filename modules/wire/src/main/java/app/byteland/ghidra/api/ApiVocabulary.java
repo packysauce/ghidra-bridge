@@ -56,6 +56,9 @@ final class ApiVocabulary {
   static final String MIN_PROPERTIES = "minProperties";
   static final String NAME = "name";
   static final String NAMESPACE = "namespace";
+  static final String PARENT_PATH = "parent_path";
+  static final String PRIMARY = "primary";
+  static final String CLEARED = "cleared";
   static final String NEXT_CURSOR = "next_cursor";
   static final String NULL = "null";
   static final String NUMBER = "number";

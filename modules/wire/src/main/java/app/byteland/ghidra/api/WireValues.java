@@ -66,6 +66,7 @@ final class WireValues {
             result.put("serialization", serialization.serialization());
         case VariableStorageReference.Register register ->
             result.put("register", register.register());
+        case VariableStorageReference.Stack stack -> result.put("offset", stack.offset());
       }
       return result;
     }

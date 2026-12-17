@@ -42,6 +42,58 @@ public interface SymbolService {
    */
   void renameSymbol(long symbolId, String newName);
 
+  /**
+   * Creates a label, class, namespace, or function symbol.
+   */
+  SymbolResource createSymbol(CreateSymbol request);
+
+  /**
+   * Deletes a symbol by its unique identifier.
+   */
+  void deleteSymbol(long symbolId);
+
+  /**
+   * Returns one page of program namespaces and classes.
+   */
+  Page<NamespaceResource> listNamespaces(NamespaceQuery query);
+
+  /**
+   * Creates a namespace under an existing parent path.
+   */
+  NamespaceResource createNamespace(String parentPath, String name);
+
+  /**
+   * Deletes a non-global namespace by its path.
+   */
+  void deleteNamespace(String path);
+
+  /**
+   * Parameters for creating a symbol at an address.
+   */
+  record CreateSymbol(
+      String address, String name, String kind, String namespace, boolean primary) {
+    public CreateSymbol {
+      if (address == null || address.isBlank()) {
+        throw new IllegalArgumentException("address is required");
+      }
+      if (name == null || name.isBlank()) {
+        throw new IllegalArgumentException("name must not be blank");
+      }
+      if (kind == null || kind.isBlank()) kind = "label";
+    }
+  }
+
+  /**
+   * Filter and paging options for namespace listings.
+   */
+  record NamespaceQuery(String parentPath, String query, int limit, String cursor) {
+    public NamespaceQuery {
+      if (limit < 1 || limit > 1000) {
+        throw new IllegalArgumentException("limit must be in 1..1000");
+      }
+    }
+  }
+
   /** Applies native C++ names without function or data type changes. */
   DemangleResult demangleSymbols();
 

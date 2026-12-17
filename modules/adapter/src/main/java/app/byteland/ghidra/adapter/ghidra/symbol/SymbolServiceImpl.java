@@ -2,6 +2,7 @@ package app.byteland.ghidra.adapter.ghidra.symbol;
 
 import app.byteland.ghidra.adapter.ghidra.GhidraSession;
 import app.byteland.ghidra.service.Page;
+import app.byteland.ghidra.service.symbol.NamespaceResource;
 import app.byteland.ghidra.service.symbol.SymbolResource;
 import app.byteland.ghidra.service.symbol.SymbolService;
 
@@ -26,6 +27,31 @@ public final class SymbolServiceImpl implements SymbolService {
   @Override
   public void renameSymbol(long symbolId, String newName) {
     SymbolMutations.renameSymbol(context, SymbolQueries.getSymbolById(context, symbolId), newName);
+  }
+
+  @Override
+  public SymbolResource createSymbol(CreateSymbol request) {
+    return SymbolMutations.createSymbol(context, request);
+  }
+
+  @Override
+  public void deleteSymbol(long symbolId) {
+    SymbolMutations.deleteSymbol(context, symbolId);
+  }
+
+  @Override
+  public Page<NamespaceResource> listNamespaces(NamespaceQuery query) {
+    return NamespaceQueries.listNamespaces(context, query);
+  }
+
+  @Override
+  public NamespaceResource createNamespace(String parentPath, String name) {
+    return SymbolMutations.createNamespace(context, parentPath, name);
+  }
+
+  @Override
+  public void deleteNamespace(String path) {
+    SymbolMutations.deleteNamespace(context, path);
   }
 
   @Override

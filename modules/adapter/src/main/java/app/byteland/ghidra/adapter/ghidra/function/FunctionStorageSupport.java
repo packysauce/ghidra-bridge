@@ -28,6 +28,11 @@ final class FunctionStorageSupport {
 
   static ParsedStorage parseExplicit(
       Program program, VariableStorageReference input, String field) {
+    return parseExplicit(program, input, null, field);
+  }
+
+  static ParsedStorage parseExplicit(
+      Program program, VariableStorageReference input, DataType dataType, String field) {
     if (input == null) {
       return null;
     }
@@ -47,6 +52,13 @@ final class FunctionStorageSupport {
                     field + ".register must not identify a processor context register");
               }
               yield new VariableStorage(program, register);
+            }
+            case VariableStorageReference.Stack stack -> {
+              if (dataType == null || dataType.getLength() <= 0) {
+                throw new IllegalArgumentException(
+                    field + ".stack requires a sized data type for offset " + stack.offset());
+              }
+              yield new VariableStorage(program, stack.offset(), dataType.getLength());
             }
           };
       requireRealStorage(storage, field);

@@ -296,6 +296,54 @@ final class FunctionMethods implements ApiMethodProvider {
                   dataType(patch(request).get(ApiVocabulary.DATA_TYPE), PATCH_DATA_TYPE_TARGET));
           return functionLocalVariable(entry, newName == null ? oldName : newName);
         });
+    Map<String, Object> localResource =
+        WireSchema.object(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.NAME, WireSchema.nonBlankString(),
+                ApiVocabulary.DATA_TYPE, WireSchema.dataTypeReference(),
+                ApiVocabulary.STORAGE, storage),
+            ApiVocabulary.NAME,
+            ApiVocabulary.DATA_TYPE);
+    registry.writeResource(
+        "function_local_variable.create",
+        MethodEffects.mutation(false, false),
+        "Create a function local variable. Storage defaults to the next free stack slot.",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR, entrySelector, ApiVocabulary.RESOURCE, localResource),
+            ApiVocabulary.SELECTOR,
+            ApiVocabulary.RESOURCE),
+        localVariableFields,
+        List.of(ApiVocabulary.NAME),
+        request -> {
+          Map<String, Object> resource = resource(request);
+          String entry = text(selector(request), ApiVocabulary.ENTRY);
+          String name = text(resource, ApiVocabulary.NAME);
+          registry
+              .services()
+              .functionService()
+              .createLocalVariable(
+                  entry,
+                  name,
+                  dataType(resource.get(ApiVocabulary.DATA_TYPE), "/resource/data_type"),
+                  storage(resource.get(ApiVocabulary.STORAGE)));
+          return functionLocalVariable(entry, name);
+        });
+    registry.writeResult(
+        "function_local_variable.delete",
+        MethodEffects.mutation(true, true),
+        "Delete a function local variable.",
+        ApiSchemaCatalog.selectorOnlyInput(localSelector),
+        ApiSchemaCatalog.DELETED_RECEIPT_SCHEMA,
+        request -> {
+          registry
+              .services()
+              .functionService()
+              .deleteLocalVariable(
+                  text(selector(request), ApiVocabulary.ENTRY),
+                  text(selector(request), ApiVocabulary.NAME));
+          return Map.of(ApiVocabulary.DELETED, true);
+        });
   }
 
   private void patchFunction(Map<String, Object> request) {

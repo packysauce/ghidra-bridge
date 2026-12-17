@@ -163,7 +163,8 @@ final class FunctionParameterMutations {
             ? original.getFormalDataType()
             : FunctionMutationSupport.requireParameterDataType(dataTypeResolver, newDataType);
     FunctionStorageSupport.ParsedStorage targetStorage =
-        FunctionStorageSupport.parseExplicit(context.currentProgram(), storageInput, STORAGE_FIELD);
+        FunctionStorageSupport.parseExplicit(
+            context.currentProgram(), storageInput, targetDataType, STORAGE_FIELD);
 
     List<Variable> parameters = new ArrayList<>();
     Parameter[] currentParameters = function.getParameters();
@@ -197,7 +198,8 @@ final class FunctionParameterMutations {
       DataType dataType,
       VariableStorageReference storageInput) {
     FunctionStorageSupport.ParsedStorage targetStorage =
-        FunctionStorageSupport.parseExplicit(context.currentProgram(), storageInput, STORAGE_FIELD);
+        FunctionStorageSupport.parseExplicit(
+            context.currentProgram(), storageInput, dataType, STORAGE_FIELD);
     int insertOrdinal = resolveInsertOrdinal(function, ordinal);
 
     List<Variable> parameters = new ArrayList<>();

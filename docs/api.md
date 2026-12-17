@@ -18,6 +18,8 @@
 | `memory.write` | `destructive mutation` | Write hex or base64 bytes at an address. |
 | `code_unit.list` | `read-only` | List each code unit in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
 | `data_unit.list` | `read-only` | List each data unit in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
+| `data_unit.create` | `mutation` | Create a data unit at an address from a data type. |
+| `data_unit.clear` | `destructive mutation` | Clear data/code units at an address, a length, or an address range. |
 | `global_variable.get` | `read-only` | Get the global variable at one address. |
 | `global_variable.list` | `read-only` | List global variables in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
 | `global_variable.create` | `mutation` | Create typed data and a primary global variable label at an unused address. |
@@ -37,6 +39,8 @@
 | `function_parameter.patch` | `destructive mutation` | Change function parameter data in the active program. |
 | `function_parameter.delete` | `destructive mutation` | Delete function parameter data from the active program. |
 | `function_local_variable.patch` | `destructive mutation` | Change function local variable data in the active program. |
+| `function_local_variable.create` | `mutation` | Create a function local variable. Storage defaults to the next free stack slot. |
+| `function_local_variable.delete` | `destructive mutation` | Delete a function local variable. |
 | `function_call.list` | `read-only` | List the callers or callees of a function. The default direction is callees. |
 | `analysis.get` | `read-only` | Get analysis data from the active program. |
 | `analysis.start` | `mutation` | Start automatic analysis of the active program. |
@@ -44,7 +48,12 @@
 | `symbol.demangle` | `mutation` | Apply native C++ names to primary symbols. Keep other names and current types. |
 | `symbol.get` | `read-only` | Get symbol data from the active program. |
 | `symbol.list` | `read-only` | List each symbol in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
+| `symbol.create` | `mutation` | Create a label, class, namespace, or function symbol at an address. |
+| `symbol.delete` | `destructive mutation` | Delete a symbol by id. Use function.delete for function symbols. |
 | `symbol.patch` | `destructive mutation` | Change symbol data in the active program. |
+| `namespace.list` | `read-only` | List namespaces and classes. Filter by parent_path or name query. |
+| `namespace.create` | `mutation` | Create a namespace under parent_path (default /). |
+| `namespace.delete` | `destructive mutation` | Delete a non-global namespace by path. |
 | `reference.list` | `read-only` | List references from or to an address. Set filter.direction. |
 | `comment.get` | `read-only` | Get comment data from the active program. |
 | `comment.list` | `read-only` | List each comment in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
@@ -52,6 +61,7 @@
 | `comment.patch` | `destructive mutation` | Change comment data in the active program. |
 | `comment.upsert` | `destructive mutation` | Create or replace comment data in the active program. |
 | `comment.delete` | `destructive mutation` | Delete comment data from the active program. |
+| `data_type.apply` | `destructive mutation` | Apply a data type at an address, replacing conflicting data and optionally naming it. |
 | `data_type_category.list` | `read-only` | List data type category data in the active program. |
 | `data_type.get` | `read-only` | Get data type data from the active program. |
 | `data_type.list` | `read-only` | List data type data in the active program. |

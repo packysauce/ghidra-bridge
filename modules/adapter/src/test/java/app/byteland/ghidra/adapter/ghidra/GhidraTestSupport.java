@@ -39,9 +39,13 @@ public final class GhidraTestSupport {
         throw new IllegalStateException("Failed to initialize Ghidra application", error);
       }
     }
-    cachedX64Language =
-        SleighLanguageProvider.getSleighLanguageProvider()
-            .getLanguage(new LanguageID("x86:LE:64:default"));
+    try {
+      cachedX64Language =
+          SleighLanguageProvider.getSleighLanguageProvider()
+              .getLanguage(new LanguageID("x86:LE:64:default"));
+    } catch (Exception error) {
+      throw new IllegalStateException("Unable to load x86 language", error);
+    }
     if (cachedX64Language == null) {
       throw new IllegalStateException("x86:LE:64:default language not found");
     }

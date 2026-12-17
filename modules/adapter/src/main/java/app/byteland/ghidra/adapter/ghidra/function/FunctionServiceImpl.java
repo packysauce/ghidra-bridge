@@ -192,4 +192,25 @@ public final class FunctionServiceImpl implements FunctionService {
         newDataType,
         dataTypeResolver);
   }
+
+  @Override
+  public void createLocalVariable(
+      String rawAddress,
+      String name,
+      DataTypeReference dataType,
+      VariableStorageReference storage) {
+    FunctionLocalVariableMutations.createLocalVariable(
+        context,
+        lookupQueries.resolveFunction(rawAddress),
+        name,
+        dataType,
+        storage,
+        dataTypeResolver);
+  }
+
+  @Override
+  public void deleteLocalVariable(String rawAddress, String variableName) {
+    FunctionLocalVariableMutations.deleteLocalVariable(
+        context, lookupQueries.resolveFunction(rawAddress), variableName);
+  }
 }

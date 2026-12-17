@@ -139,7 +139,7 @@ final class FunctionMutations {
                 : function.getReturnType();
     FunctionStorageSupport.ParsedStorage explicitReturnStorage =
         FunctionStorageSupport.parseExplicit(
-            context.currentProgram(), returnStorage, "returnStorage");
+            context.currentProgram(), returnStorage, targetReturnType, "returnStorage");
     if (explicitReturnStorage != null) {
       FunctionStorageSupport.requireCompatible(
           targetReturnType, explicitReturnStorage.storage(), "returnStorage");

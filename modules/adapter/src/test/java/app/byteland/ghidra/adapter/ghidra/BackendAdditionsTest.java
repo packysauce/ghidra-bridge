@@ -1,0 +1,249 @@
+package app.byteland.ghidra.adapter.ghidra;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import app.byteland.ghidra.adapter.ghidra.GhidraTestSupport.ProgramHolder;
+import app.byteland.ghidra.adapter.ghidra.function.FunctionServiceImpl;
+import app.byteland.ghidra.adapter.ghidra.listing.ListingServiceImpl;
+import app.byteland.ghidra.adapter.ghidra.symbol.SymbolServiceImpl;
+import app.byteland.ghidra.service.Page;
+import app.byteland.ghidra.service.datatype.DataTypeReference;
+import app.byteland.ghidra.service.function.FunctionService;
+import app.byteland.ghidra.service.function.VariableStorageReference;
+import app.byteland.ghidra.service.listing.DataUnitResource;
+import app.byteland.ghidra.service.symbol.NamespaceResource;
+import app.byteland.ghidra.service.symbol.SymbolResource;
+import app.byteland.ghidra.service.symbol.SymbolService;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressSet;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Program;
+import ghidra.program.model.listing.Variable;
+import ghidra.program.model.symbol.SourceType;
+import ghidra.util.UniversalIdGenerator;
+import ghidra.util.task.TaskMonitor;
+import java.io.ByteArrayInputStream;
+import java.util.Arrays;
+import org.junit.jupiter.api.Test;
+
+/** Adapter tests for the B1-B3 bridge additions: symbols/namespaces, data typing, locals. */
+class BackendAdditionsTest {
+  static {
+    UniversalIdGenerator.initialize();
+  }
+
+  @Test
+  void createsListsAndDeletesSymbolsAndNamespaces() {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("symbols_b1")) {
+      holder.inTransaction(
+          program -> {
+            byte[] bytes = new byte[0x40];
+            Address base = program.getAddressFactory().getDefaultAddressSpace().getAddress(0x1000L);
+            program
+                .getMemory()
+                .createInitializedBlock(
+                    ".text",
+                    base,
+                    new ByteArrayInputStream(bytes),
+                    bytes.length,
+                    TaskMonitor.DUMMY,
+                    false);
+            GhidraSession session = GhidraTestSupport.sessionFor(program);
+            SymbolService symbols = new SymbolServiceImpl(session);
+
+            SymbolResource label =
+                symbols.createSymbol(
+                    new SymbolService.CreateSymbol("ram:1000", "g_ticks", "label", null, false));
+            assertEquals("g_ticks", label.name());
+            assertEquals("ram:00001000", label.address());
+
+            SymbolResource primary =
+                symbols.createSymbol(
+                    new SymbolService.CreateSymbol("ram:1000", "g_primary", "label", null, true));
+            assertTrue(primary.primary());
+
+            NamespaceResource net = symbols.createNamespace("/", "net");
+            assertEquals("/net", net.path());
+            assertEquals("/", net.parentPath());
+            NamespaceResource inner = symbols.createNamespace("/net", "inner");
+            assertEquals("/net/inner", inner.path());
+            assertEquals("/net", inner.parentPath());
+            SymbolResource cls =
+                symbols.createSymbol(
+                    new SymbolService.CreateSymbol("ram:1000", "Packet", "class", "/net", false));
+            assertEquals("class", cls.type().toLowerCase());
+
+            Page<NamespaceResource> root = symbols.listNamespaces(
+                new SymbolService.NamespaceQuery("/", null, 100, null));
+            assertEquals(1, root.items().size());
+            assertEquals("/net", root.items().getFirst().path());
+            Page<NamespaceResource> nested = symbols.listNamespaces(
+                new SymbolService.NamespaceQuery("/net", null, 100, null));
+            assertEquals(2, nested.items().size());
+            assertEquals(
+                java.util.List.of("/net/Packet", "/net/inner"),
+                nested.items().stream().map(NamespaceResource::path).toList());
+            Page<NamespaceResource> firstPage = symbols.listNamespaces(
+                new SymbolService.NamespaceQuery(null, null, 1, null));
+            assertEquals(1, firstPage.items().size());
+            assertNotNull(firstPage.nextCursor());
+
+            symbols.deleteSymbol(Long.parseLong(label.id()));
+            assertNull(program.getSymbolTable().getSymbol(Long.parseLong(label.id())));
+            symbols.deleteNamespace("/net/inner");
+            assertThrows(
+                java.util.NoSuchElementException.class,
+                () -> symbols.listNamespaces(
+                    new SymbolService.NamespaceQuery("/net/inner", null, 100, null)));
+            assertThrows(
+                IllegalArgumentException.class, () -> symbols.deleteNamespace("/"));
+          });
+    }
+  }
+
+  @Test
+  void appliesDataTypeCreatesAndClearsDataUnits() {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("data_b2")) {
+      holder.inTransaction(
+          program -> {
+            byte[] bytes = new byte[0x40];
+            Address base = program.getAddressFactory().getDefaultAddressSpace().getAddress(0x2000L);
+            program
+                .getMemory()
+                .createInitializedBlock(
+                    ".data",
+                    base,
+                    new ByteArrayInputStream(bytes),
+                    bytes.length,
+                    TaskMonitor.DUMMY,
+                    false);
+            GhidraSession session = GhidraTestSupport.sessionFor(program);
+            ListingServiceImpl listing = new ListingServiceImpl(session);
+            program
+                .getDataTypeManager()
+                .addDataType(
+                    new ghidra.program.model.data.StructureDataType(
+                        ghidra.program.model.data.CategoryPath.ROOT, "data4", 4),
+                    ghidra.program.model.data.DataTypeConflictHandler.REPLACE_HANDLER);
+
+            DataUnitResource applied =
+                listing.createDataUnit(
+                    "ram:2000",
+                    DataTypeReference.named("/data4"),
+                    null,
+                    "g_value",
+                    true,
+                    true);
+            assertEquals("ram:00002000", applied.address());
+            assertEquals(4, applied.length());
+            var primary = program.getSymbolTable().getPrimarySymbol(base);
+            assertNotNull(primary);
+            assertEquals("g_value", primary.getName());
+            assertNotNull(program.getListing().getDefinedDataAt(base));
+
+            listing.clearDataUnits("ram:2000", null, null);
+            assertNull(program.getListing().getDefinedDataAt(base));
+
+            DataUnitResource created =
+                listing.createDataUnit(
+                    "ram:2004", DataTypeReference.named("/data4"), 4, null, null, false);
+            assertEquals("ram:00002004", created.address());
+            assertEquals(4, created.length());
+            listing.clearDataUnits("ram:2004", "ram:2007", null);
+            assertNull(program.getListing().getDefinedDataAt(base.add(4)));
+          });
+    }
+  }
+
+  @Test
+  void createsAndDeletesFunctionLocalVariables() throws Exception {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("locals_b3")) {
+      holder.inTransaction(
+          program -> {
+            Address entry =
+                program.getAddressFactory().getDefaultAddressSpace().getAddress(0x10000L);
+            byte[] code = {(byte) 0x90, (byte) 0xc3};
+            program
+                .getMemory()
+                .createInitializedBlock(
+                    ".text",
+                    entry,
+                    new ByteArrayInputStream(code),
+                    code.length,
+                    TaskMonitor.DUMMY,
+                    false);
+            Function function =
+                program
+                    .getFunctionManager()
+                    .createFunction(
+                        "locals_fn",
+                        entry,
+                        new AddressSet(entry, entry.add(1)),
+                        SourceType.USER_DEFINED);
+            program
+                .getDataTypeManager()
+                .addDataType(
+                    new ghidra.program.model.data.StructureDataType(
+                        ghidra.program.model.data.CategoryPath.ROOT, "local4", 4),
+                    ghidra.program.model.data.DataTypeConflictHandler.REPLACE_HANDLER);
+            program
+                .getDataTypeManager()
+                .addDataType(
+                    new ghidra.program.model.data.StructureDataType(
+                        ghidra.program.model.data.CategoryPath.ROOT, "local8", 8),
+                    ghidra.program.model.data.DataTypeConflictHandler.REPLACE_HANDLER);
+            GhidraSession session = GhidraTestSupport.sessionFor(program);
+            FunctionService functions = new FunctionServiceImpl(session);
+
+            functions.createLocalVariable(
+                "ram:10000", "i", DataTypeReference.named("/local4"), null);
+            Variable stackLocal = findLocal(function, "i");
+            assertNotNull(stackLocal);
+            assertTrue(stackLocal.hasStackStorage());
+            assertEquals(-4, stackLocal.getStackOffset());
+
+            functions.createLocalVariable(
+                "ram:10000",
+                "reg_local",
+                DataTypeReference.named("/local8"),
+                VariableStorageReference.register("R8"));
+            Variable regLocal = findLocal(function, "reg_local");
+            assertNotNull(regLocal);
+            assertTrue(regLocal.isRegisterVariable());
+            assertEquals("R8", regLocal.getRegister().getName());
+
+            functions.createLocalVariable(
+                "ram:10000",
+                "second_stack",
+                DataTypeReference.named("/local4"),
+                null);
+            Variable second = findLocal(function, "second_stack");
+            assertNotNull(second);
+            assertEquals(-8, second.getStackOffset());
+            assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                    functions.createLocalVariable(
+                        "ram:10000", "i", DataTypeReference.named("/local4"), null));
+
+            functions.deleteLocalVariable("ram:10000", "i");
+            assertNull(findLocal(function, "i"));
+            assertThrows(
+                java.util.NoSuchElementException.class,
+                () -> functions.deleteLocalVariable("ram:10000", "i"));
+          });
+    }
+  }
+
+  private static Variable findLocal(Function function, String name) {
+    return Arrays.stream(function.getLocalVariables())
+        .filter(variable -> variable.getName().equals(name))
+        .findFirst()
+        .orElse(null);
+  }
+}

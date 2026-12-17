@@ -3,7 +3,9 @@ package app.byteland.ghidra.service.function;
 import java.util.Objects;
 
 public sealed interface VariableStorageReference
-    permits VariableStorageReference.Serialization, VariableStorageReference.Register {
+    permits VariableStorageReference.Serialization,
+        VariableStorageReference.Register,
+        VariableStorageReference.Stack {
   String kind();
 
   static VariableStorageReference serialization(String value) {
@@ -12,6 +14,10 @@ public sealed interface VariableStorageReference
 
   static VariableStorageReference register(String value) {
     return new Register(value);
+  }
+
+  static VariableStorageReference stack(int offset) {
+    return new Stack(offset);
   }
 
   record Serialization(String serialization) implements VariableStorageReference {
@@ -33,6 +39,13 @@ public sealed interface VariableStorageReference
     @Override
     public String kind() {
       return "register";
+    }
+  }
+
+  record Stack(int offset) implements VariableStorageReference {
+    @Override
+    public String kind() {
+      return "stack";
     }
   }
 

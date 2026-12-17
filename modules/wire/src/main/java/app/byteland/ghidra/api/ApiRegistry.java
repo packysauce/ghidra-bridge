@@ -194,6 +194,7 @@ public final class ApiRegistry {
             new AnalysisMethods(this),
             new DecompilationMethods(this),
             new SymbolMethods(this),
+            new NamespaceMethods(this),
             new ReferenceMethods(this),
             new CommentMethods(this),
             new DataTypeMethods(this));
@@ -857,9 +858,19 @@ public final class ApiRegistry {
 
   static VariableStorageReference storage(Object raw) {
     if (!(raw instanceof Map<?, ?> storage)) return null;
-    return "register".equals(storage.get(ApiVocabulary.KIND))
-        ? new VariableStorageReference.Register(String.valueOf(storage.get("register")))
-        : new VariableStorageReference.Serialization(String.valueOf(storage.get("serialization")));
+    Object kind = storage.get(ApiVocabulary.KIND);
+    if ("register".equals(kind)) {
+      return new VariableStorageReference.Register(String.valueOf(storage.get("register")));
+    }
+    if ("stack".equals(kind)) {
+      Object offset = storage.get("offset");
+      if (!(offset instanceof Number number)) {
+        throw ApiException.badRequest(
+            "invalid_storage", "stack storage offset must be an integer", "/storage/offset");
+      }
+      return new VariableStorageReference.Stack(number.intValue());
+    }
+    return new VariableStorageReference.Serialization(String.valueOf(storage.get("serialization")));
   }
 
   static DataTypeReference dataType(Object raw, String target) {

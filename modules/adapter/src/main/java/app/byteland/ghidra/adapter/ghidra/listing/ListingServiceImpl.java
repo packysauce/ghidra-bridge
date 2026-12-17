@@ -3,6 +3,7 @@ package app.byteland.ghidra.adapter.ghidra.listing;
 import app.byteland.ghidra.adapter.ghidra.GhidraSession;
 import app.byteland.ghidra.service.AddressScanOptions;
 import app.byteland.ghidra.service.Page;
+import app.byteland.ghidra.service.datatype.DataTypeReference;
 import app.byteland.ghidra.service.listing.CodeUnitResource;
 import app.byteland.ghidra.service.listing.DataUnitResource;
 import app.byteland.ghidra.service.listing.FlowOverrideScope;
@@ -17,6 +18,7 @@ public final class ListingServiceImpl implements ListingService {
   private final ListingDataQueries dataQueries;
   private final ListingFlowOverrideQueries flowOverrideQueries;
   private final ListingFlowOverrideMutations flowOverrideMutations;
+  private final ListingDataMutations dataMutations;
 
   public ListingServiceImpl(GhidraSession context) {
     this.codeUnitQueries = new ListingCodeUnitQueries(context);
@@ -25,6 +27,7 @@ public final class ListingServiceImpl implements ListingService {
     ListingFlowOverrideScopes flowOverrideScopes = new ListingFlowOverrideScopes(context);
     this.flowOverrideQueries = new ListingFlowOverrideQueries(context, flowOverrideScopes);
     this.flowOverrideMutations = new ListingFlowOverrideMutations(context, flowOverrideScopes);
+    this.dataMutations = new ListingDataMutations(context);
   }
 
   @Override
@@ -65,5 +68,22 @@ public final class ListingServiceImpl implements ListingService {
       List<FlowOverrideValue> expectedFlowOverrides,
       FlowOverrideValue flowOverride) {
     flowOverrideMutations.setFlowOverrides(scope, expectedFlowOverrides, flowOverride);
+  }
+
+  @Override
+  public DataUnitResource createDataUnit(
+      String rawAddress,
+      DataTypeReference dataType,
+      Integer length,
+      String name,
+      Boolean primary,
+      boolean replaceExisting) {
+    return dataMutations.createDataUnit(
+        rawAddress, dataType, length, name, primary, replaceExisting);
+  }
+
+  @Override
+  public void clearDataUnits(String rawAddress, String rawEndAddress, Integer length) {
+    dataMutations.clearDataUnits(rawAddress, rawEndAddress, length);
   }
 }
