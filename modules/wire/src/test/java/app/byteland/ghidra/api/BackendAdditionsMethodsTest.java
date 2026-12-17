@@ -25,6 +25,9 @@ import app.byteland.ghidra.service.listing.ListingService;
 import app.byteland.ghidra.service.memory.MemoryService;
 import app.byteland.ghidra.service.program.ProgramService;
 import app.byteland.ghidra.service.reference.ReferenceService;
+import app.byteland.ghidra.service.script.ScriptResource;
+import app.byteland.ghidra.service.script.ScriptRunResource;
+import app.byteland.ghidra.service.script.ScriptService;
 import app.byteland.ghidra.service.symbol.NamespaceResource;
 import app.byteland.ghidra.service.symbol.SymbolResource;
 import app.byteland.ghidra.service.symbol.SymbolService;
@@ -195,6 +198,62 @@ class BackendAdditionsMethodsTest {
                       null,
                       null,
                       null));
+      ScriptService scripts =
+          proxy(
+              ScriptService.class,
+              (method, args) -> {
+                invoked.add("script." + method);
+                return switch (method) {
+                  case "listScripts" -> Page.of(
+                      List.of(
+                          new ScriptResource(
+                              "Hello",
+                              "/scripts/Hello.java",
+                              "/scripts",
+                              "java",
+                              "Demo script",
+                              "Examples",
+                              false)),
+                      100,
+                      null);
+                  case "readScript" -> new app.byteland.ghidra.service.script.ScriptSourceResource(
+                      "Hello", "/scripts/Hello.java", "/scripts", "java", "Demo script", "Examples", false, "// hi");
+                  case "runScriptAsync" -> new ScriptRunResource(
+                      "script-1",
+                      "/scripts/Hello.java",
+                      "Hello",
+                      "done",
+                      "hello\n",
+                      null,
+                      0,
+                      ((List<?>) args[1]).stream().map(String::valueOf).toList(),
+                      10L,
+                      20L);
+                  case "getScriptRun" -> new ScriptRunResource(
+                      (String) args[0],
+                      "/scripts/Hello.java",
+                      "Hello",
+                      "done",
+                      "hello\n",
+                      null,
+                      0,
+                      List.of(),
+                      10L,
+                      20L);
+                  case "cancelScript" -> new ScriptRunResource(
+                      (String) args[0],
+                      "/scripts/Hello.java",
+                      "Hello",
+                      "cancelled",
+                      "",
+                      "Cancelled",
+                      130,
+                      List.of(),
+                      10L,
+                      20L);
+                  default -> throw new AssertionError(method);
+                };
+              });
       return new BridgeServices(
           unused(ProgramService.class),
           unused(AddressService.class),
@@ -208,6 +267,7 @@ class BackendAdditionsMethodsTest {
           unused(DecompilationService.class),
           symbols,
           unused(DataTypeService.class),
+          scripts,
           tx,
           "test");
     }
@@ -261,7 +321,13 @@ class BackendAdditionsMethodsTest {
             "data_unit.create",
             "data_unit.clear",
             "function_local_variable.create",
-            "function_local_variable.delete")) {
+            "function_local_variable.delete",
+            "script.list",
+            "script.directories",
+            "script.read",
+            "script.run_async",
+            "script.get_run",
+            "script.cancel")) {
       assertTrue(registry.method(name) != null, "missing method " + name);
     }
     assertTrue(registry.method("namespace.list").effects().readOnly());
@@ -436,4 +502,28 @@ class BackendAdditionsMethodsTest {
             (proxy, method, args) ->
                 handler.invoke(method.getName(), args == null ? new Object[0] : args)));
   }
+  @Test
+  void scriptMethodsListReadRunAndCancelThroughRegistry() throws Exception {
+    ApiRegistry registry = new Calls().registry();
+    assertTrue(registry.method("script.list").effects().readOnly());
+    assertTrue(registry.method("script.run_async").effects().mutatesProgram());
+    assertFalse(registry.method("script.run_async").effects().requiresTransaction());
+
+    Object listed =
+        registry.dispatch("script.list", Map.of("filter", Map.of("query", "Hello")));
+    assertTrue(String.valueOf(listed).contains("Hello"), String.valueOf(listed));
+    Object run =
+        registry.dispatch(
+            "script.run_async",
+            Map.of("path", "/scripts/Hello.java", "args", List.of("a", "b")));
+    assertTrue(String.valueOf(run).contains("script-1"), String.valueOf(run));
+    assertTrue(String.valueOf(run).contains("hello"), String.valueOf(run));
+    Object cancelled =
+        registry.dispatch("script.cancel", Map.of("selector", Map.of("id", "script-1")));
+    assertTrue(String.valueOf(cancelled).contains("cancelled"), String.valueOf(cancelled));
+    Object read =
+        registry.dispatch("script.read", Map.of("selector", Map.of("path", "/scripts/Hello.java")));
+    assertTrue(String.valueOf(read).contains("// hi"), String.valueOf(read));
+  }
+
 }

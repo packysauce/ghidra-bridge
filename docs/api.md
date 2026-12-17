@@ -69,6 +69,12 @@
 | `data_type.patch` | `destructive mutation` | Change data type data in the active program. |
 | `data_type.upsert` | `destructive mutation` | Create or replace data type data in the active program. |
 | `data_type.delete` | `destructive mutation` | Delete data type data from the active program. |
+| `script.list` | `read-only` | List Ghidra scripts in enabled script directories. Filter by directory or query. |
+| `script.directories` | `read-only` | List enabled Ghidra script source directories. |
+| `script.read` | `read-only` | Read a script's metadata and UTF-8 source text. |
+| `script.run_async` | `mutation` | Start a script asynchronously with optional arguments. Poll with script.get_run. |
+| `script.get_run` | `read-only` | Get one script run's status, output, error and exit code. |
+| `script.cancel` | `destructive mutation` | Request cancellation of a running script and return its run snapshot. |
 | `batch.execute` | `destructive mutation` | Check a batch. Run its items in order. Use per_item to keep item errors. Use all_or_none to revert the batch after an error. |
 
 Use the input schema for each method. The bridge rejects unknown fields and type conversions.

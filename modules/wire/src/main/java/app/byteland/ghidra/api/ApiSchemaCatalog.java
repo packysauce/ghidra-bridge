@@ -443,7 +443,10 @@ final class ApiSchemaCatalog {
             "category_count",
             "data_type_count",
             ORDINAL,
-            "elapsed_ms")
+            "elapsed_ms",
+            "exit_code",
+            "started_at",
+            "finished_at")
         .contains(field)) {
       return WireSchema.integer(0, Long.MAX_VALUE);
     }
@@ -465,6 +468,7 @@ final class ApiSchemaCatalog {
             "external",
             "thunk",
             "primary",
+            "system",
             "completed",
             "comments_complete",
             "analyzed")
@@ -559,6 +563,9 @@ final class ApiSchemaCatalog {
     }
     if (SIGNATURE.equals(field)) {
       return WireSchema.oneOf(WireSchema.string(), functionSignatureSchema());
+    }
+    if ("args".equals(field)) {
+      return WireSchema.array(WireSchema.string(), 0, 256);
     }
     if (Set.of("operands", "tags", "warnings").contains(field)) {
       return WireSchema.array(WireSchema.string(), 0, Integer.MAX_VALUE);

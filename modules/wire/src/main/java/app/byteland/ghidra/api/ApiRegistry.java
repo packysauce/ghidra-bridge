@@ -71,6 +71,7 @@ public final class ApiRegistry {
         inertService(app.byteland.ghidra.service.decompilation.DecompilationService.class),
         inertService(app.byteland.ghidra.service.symbol.SymbolService.class),
         inertService(app.byteland.ghidra.service.datatype.DataTypeService.class),
+        inertService(app.byteland.ghidra.service.script.ScriptService.class),
         inertService(app.byteland.ghidra.service.TransactionRunner.class),
         "metadata");
   }
@@ -197,7 +198,8 @@ public final class ApiRegistry {
             new NamespaceMethods(this),
             new ReferenceMethods(this),
             new CommentMethods(this),
-            new DataTypeMethods(this));
+            new DataTypeMethods(this),
+            new ScriptMethods(this));
     for (ApiMethodProvider provider : providers) {
       provider.register();
     }

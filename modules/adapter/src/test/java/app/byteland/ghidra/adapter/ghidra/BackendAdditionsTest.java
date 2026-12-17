@@ -11,6 +11,8 @@ import app.byteland.ghidra.adapter.ghidra.GhidraTestSupport.ProgramHolder;
 import app.byteland.ghidra.adapter.ghidra.function.FunctionServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.listing.ListingServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.symbol.SymbolServiceImpl;
+import app.byteland.ghidra.adapter.ghidra.script.ScriptServiceImpl;
+import app.byteland.ghidra.service.script.ScriptService;
 import app.byteland.ghidra.service.Page;
 import app.byteland.ghidra.service.datatype.DataTypeReference;
 import app.byteland.ghidra.service.function.FunctionService;
@@ -251,4 +253,29 @@ class BackendAdditionsTest {
         .findFirst()
         .orElse(null);
   }
+  @Test
+  void scriptServiceListsDirectoriesAndRejectsPathsOutsideScriptDirs() {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("scripts_b10")) {
+      {
+        GhidraSession session = GhidraTestSupport.sessionFor(holder.program());
+        ScriptService scripts = new ScriptServiceImpl(session);
+        var dirs = scripts.listDirectories(100, null);
+        assertNotNull(dirs.items());
+        // Listing never throws even when no script directories are configured.
+        var listed = scripts.listScripts(new ScriptService.ScriptQuery(null, null, 100, null));
+        assertNotNull(listed.items());
+        // Arbitrary host paths cannot be read through script.read.
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> scripts.readScript("/etc/passwd"));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> scripts.readScript("/tmp/does-not-exist.java"));
+        assertThrows(
+            java.util.NoSuchElementException.class,
+            () -> scripts.getScriptRun("missing-run"));
+      }
+    }
+  }
+
 }
