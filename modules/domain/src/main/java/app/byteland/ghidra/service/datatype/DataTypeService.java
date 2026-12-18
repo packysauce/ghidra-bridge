@@ -17,6 +17,21 @@ public interface DataTypeService {
   Page<DataTypeCategoryResource> listCategories(String categoryPath, int limit, String cursor);
 
   /**
+   * Creates a category under a parent category path (default root).
+   */
+  DataTypeCategoryResource createCategory(String parentPath, String name);
+
+  /**
+   * Renames a category; returns the updated category resource.
+   */
+  DataTypeCategoryResource renameCategory(String path, String newName);
+
+  /**
+   * Deletes a category (and its contents) by path.
+   */
+  boolean deleteCategory(String path);
+
+  /**
    * Returns metadata for a data type by path.
    *
    * @param path full data type path

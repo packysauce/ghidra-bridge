@@ -344,6 +344,21 @@ class ListPaginationParityTest {
       }
 
       @Override
+      public DataTypeCategoryResource createCategory(String parentPath, String name) {
+        throw new UnsupportedOperationException();
+      }
+
+      @Override
+      public DataTypeCategoryResource renameCategory(String path, String newName) {
+        throw new UnsupportedOperationException();
+      }
+
+      @Override
+      public boolean deleteCategory(String path) {
+        throw new UnsupportedOperationException();
+      }
+
+      @Override
       public DataTypeResource getDataType(String path) {
         throw new UnsupportedOperationException();
       }
@@ -507,36 +522,57 @@ class ListPaginationParityTest {
 
   private static ReferenceService baselineReferenceService(
       List<Reference> incoming, List<Reference> outgoing) {
-    return (fromRaw, toRaw, type, direction, limit, cursor) -> {
-      List<Reference> source = "to".equals(direction) ? incoming : outgoing;
-      record Keyed(Reference ref, String key) {}
-      List<Keyed> matched = new ArrayList<>();
-      for (Reference ref : source) {
-        if (type != null && !type.equalsIgnoreCase(ref.getReferenceType().getName())) continue;
-        String key =
-            JsonUtil.toJson(
-                List.of(
-                    AddressUtil.canonicalAddress(ref.getFromAddress()),
-                    AddressUtil.canonicalAddress(ref.getToAddress()),
-                    ref.getReferenceType().getName(),
-                    ref.getOperandIndex()));
-        matched.add(new Keyed(ref, key));
+    return new ReferenceService() {
+      @Override
+      public Page<ReferenceResource> listReferences(
+          String fromRaw, String toRaw, String type, String direction, int limit, String cursor) {
+        List<Reference> source = "to".equals(direction) ? incoming : outgoing;
+        record Keyed(Reference ref, String key) {}
+        List<Keyed> matched = new ArrayList<>();
+        for (Reference ref : source) {
+          if (type != null && !type.equalsIgnoreCase(ref.getReferenceType().getName())) continue;
+          String key =
+              JsonUtil.toJson(
+                  List.of(
+                      AddressUtil.canonicalAddress(ref.getFromAddress()),
+                      AddressUtil.canonicalAddress(ref.getToAddress()),
+                      ref.getReferenceType().getName(),
+                      ref.getOperandIndex()));
+          matched.add(new Keyed(ref, key));
+        }
+        matched.sort(Comparator.comparing(Keyed::key));
+        Page<Keyed> page = Page.paginate(matched, limit, cursor, Keyed::key);
+        List<ReferenceResource> items =
+            page.items().stream()
+                .map(
+                    k ->
+                        new ReferenceResource(
+                            AddressUtil.canonicalAddress(k.ref().getFromAddress()),
+                            AddressUtil.canonicalAddress(k.ref().getToAddress()),
+                            k.ref().getReferenceType().getName(),
+                            k.ref().getOperandIndex(),
+                            k.ref().isPrimary(),
+                            String.valueOf(k.ref().getSource())))
+                .toList();
+        return Page.of(items, page.limit(), page.nextCursor());
       }
-      matched.sort(Comparator.comparing(Keyed::key));
-      Page<Keyed> page = Page.paginate(matched, limit, cursor, Keyed::key);
-      List<ReferenceResource> items =
-          page.items().stream()
-              .map(
-                  k ->
-                      new ReferenceResource(
-                          AddressUtil.canonicalAddress(k.ref().getFromAddress()),
-                          AddressUtil.canonicalAddress(k.ref().getToAddress()),
-                          k.ref().getReferenceType().getName(),
-                          k.ref().getOperandIndex(),
-                          k.ref().isPrimary(),
-                          String.valueOf(k.ref().getSource())))
-              .toList();
-      return Page.of(items, page.limit(), page.nextCursor());
+
+      @Override
+      public ReferenceResource createReference(
+          String fromRaw,
+          String toRaw,
+          Integer operandIndex,
+          String type,
+          String sourceType,
+          Boolean primary) {
+        throw new UnsupportedOperationException();
+      }
+
+      @Override
+      public boolean deleteReference(
+          String fromRaw, String toRaw, Integer operandIndex, String type) {
+        throw new UnsupportedOperationException();
+      }
     };
   }
 

@@ -11,11 +11,13 @@ public final class MemoryServiceImpl implements MemoryService {
   private final MemoryBlockQueries memoryBlockQueries;
   private final MemoryRangeQueries memoryRangeQueries;
   private final MemoryMutations memoryMutations;
+  private final MemoryBlockMutations blockMutations;
 
   public MemoryServiceImpl(GhidraSession context) {
     this.memoryBlockQueries = new MemoryBlockQueries(context);
     this.memoryRangeQueries = new MemoryRangeQueries(context, MemoryService.MAX_RANGE_LENGTH);
     this.memoryMutations = new MemoryMutations(context);
+    this.blockMutations = new MemoryBlockMutations(context);
   }
 
   @Override
@@ -38,5 +40,54 @@ public final class MemoryServiceImpl implements MemoryService {
   @Override
   public void patchMemory(String startRaw, ByteSequence bytes) {
     memoryMutations.patchMemory(startRaw, bytes);
+  }
+
+  @Override
+  public MemoryBlockResource createMemoryBlock(
+      String name,
+      String startRaw,
+      long size,
+      boolean initialized,
+      boolean overlay,
+      Boolean read,
+      Boolean write,
+      Boolean execute,
+      Boolean isVolatile,
+      String comment) {
+    return blockMutations.createMemoryBlock(
+        name, startRaw, size, initialized, overlay, read, write, execute, isVolatile, comment);
+  }
+
+  @Override
+  public void deleteMemoryBlock(String name) {
+    blockMutations.deleteMemoryBlock(name);
+  }
+
+  @Override
+  public MemoryBlockResource splitMemoryBlock(String name, String atRaw) {
+    return blockMutations.splitMemoryBlock(name, atRaw);
+  }
+
+  @Override
+  public MemoryBlockResource mergeMemoryBlocks(String firstName, String secondName) {
+    return blockMutations.mergeMemoryBlocks(firstName, secondName);
+  }
+
+  @Override
+  public MemoryBlockResource renameMemoryBlock(String name, String newName) {
+    return blockMutations.renameMemoryBlock(name, newName);
+  }
+
+  @Override
+  public MemoryBlockResource updateMemoryBlock(
+      String name,
+      Boolean initialized,
+      Boolean read,
+      Boolean write,
+      Boolean execute,
+      Boolean isVolatile,
+      String comment) {
+    return blockMutations.updateMemoryBlock(
+        name, initialized, read, write, execute, isVolatile, comment);
   }
 }

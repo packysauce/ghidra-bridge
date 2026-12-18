@@ -1,6 +1,7 @@
 package app.byteland.ghidra.service.listing;
 
 import app.byteland.ghidra.service.AddressScanOptions;
+import app.byteland.ghidra.service.ByteSequence;
 import app.byteland.ghidra.service.Page;
 import app.byteland.ghidra.service.datatype.DataTypeReference;
 import java.util.List;
@@ -65,4 +66,10 @@ public interface ListingService {
    * rawAddress unless length selects a bounded range.
    */
   void clearDataUnits(String rawAddress, String rawEndAddress, Integer length);
+
+  /** Assembles one instruction line at an address, patches bytes and re-disassembles. */
+  InstructionResource assembleInstruction(String rawAddress, String assembly);
+
+  /** Patches raw bytes at an address and re-disassembles the code unit. */
+  InstructionResource patchInstruction(String rawAddress, ByteSequence bytes);
 }

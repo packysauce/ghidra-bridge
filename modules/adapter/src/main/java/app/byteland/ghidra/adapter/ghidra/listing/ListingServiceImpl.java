@@ -2,6 +2,7 @@ package app.byteland.ghidra.adapter.ghidra.listing;
 
 import app.byteland.ghidra.adapter.ghidra.GhidraSession;
 import app.byteland.ghidra.service.AddressScanOptions;
+import app.byteland.ghidra.service.ByteSequence;
 import app.byteland.ghidra.service.Page;
 import app.byteland.ghidra.service.datatype.DataTypeReference;
 import app.byteland.ghidra.service.listing.CodeUnitResource;
@@ -19,6 +20,7 @@ public final class ListingServiceImpl implements ListingService {
   private final ListingFlowOverrideQueries flowOverrideQueries;
   private final ListingFlowOverrideMutations flowOverrideMutations;
   private final ListingDataMutations dataMutations;
+  private final ListingInstructionMutations instructionMutations;
 
   public ListingServiceImpl(GhidraSession context) {
     this.codeUnitQueries = new ListingCodeUnitQueries(context);
@@ -28,6 +30,7 @@ public final class ListingServiceImpl implements ListingService {
     this.flowOverrideQueries = new ListingFlowOverrideQueries(context, flowOverrideScopes);
     this.flowOverrideMutations = new ListingFlowOverrideMutations(context, flowOverrideScopes);
     this.dataMutations = new ListingDataMutations(context);
+    this.instructionMutations = new ListingInstructionMutations(context);
   }
 
   @Override
@@ -85,5 +88,15 @@ public final class ListingServiceImpl implements ListingService {
   @Override
   public void clearDataUnits(String rawAddress, String rawEndAddress, Integer length) {
     dataMutations.clearDataUnits(rawAddress, rawEndAddress, length);
+  }
+
+  @Override
+  public InstructionResource assembleInstruction(String rawAddress, String assembly) {
+    return instructionMutations.assembleInstruction(rawAddress, assembly);
+  }
+
+  @Override
+  public InstructionResource patchInstruction(String rawAddress, ByteSequence bytes) {
+    return instructionMutations.patchInstruction(rawAddress, bytes);
   }
 }

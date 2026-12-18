@@ -90,6 +90,64 @@ final class DataTypeMethods implements ApiMethodProvider {
                     optionalText(filter(request), ApiVocabulary.PATH, "/"),
                     page.limit(),
                     page.cursor()));
+    Set<String> categoryFields =
+        Set.of(ApiVocabulary.PATH, ApiVocabulary.NAME, "category_count", "data_type_count");
+    registry.writeResource(
+        "data_type_category.create",
+        MethodEffects.mutation(false, false),
+        "Create a data type category under a parent category path (default root).",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.CATEGORY_PATH, WireSchema.string(),
+                ApiVocabulary.NAME, WireSchema.nonBlankString()),
+            ApiVocabulary.NAME),
+        categoryFields,
+        List.of(ApiVocabulary.PATH),
+        request ->
+            registry
+                .services()
+                .dataTypeService()
+                .createCategory(
+                    optionalText(request, ApiVocabulary.CATEGORY_PATH, "/"),
+                    text(request, ApiVocabulary.NAME)));
+    registry.writeResource(
+        "data_type_category.rename",
+        MethodEffects.mutation(false, false),
+        "Rename a data type category.",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR, pathSelector,
+                ApiVocabulary.PATCH,
+                WireSchema.object(
+                    ApiSchemaCatalog.props(ApiVocabulary.NAME, WireSchema.nonBlankString()),
+                    ApiVocabulary.NAME)),
+            ApiVocabulary.SELECTOR,
+            ApiVocabulary.PATCH),
+        categoryFields,
+        List.of(ApiVocabulary.PATH),
+        request ->
+            registry
+                .services()
+                .dataTypeService()
+                .renameCategory(
+                    text(selector(request), ApiVocabulary.PATH),
+                    text(patch(request), ApiVocabulary.NAME)));
+    registry.writeResult(
+        "data_type_category.delete",
+        MethodEffects.mutation(true, true),
+        "Delete a data type category and its contents.",
+        ApiSchemaCatalog.selectorOnlyInput(pathSelector),
+        ApiSchemaCatalog.DELETED_RECEIPT_SCHEMA,
+        request -> {
+          if (!registry
+              .services()
+              .dataTypeService()
+              .deleteCategory(text(selector(request), ApiVocabulary.PATH))) {
+            throw new ApiException(
+                409, "category_not_removed", "category could not be removed", "/selector");
+          }
+          return Map.of(ApiVocabulary.DELETED, true);
+        });
     registry.read(
         "data_type.get",
         ApiSchemaCatalog.selectorInput(pathSelector),

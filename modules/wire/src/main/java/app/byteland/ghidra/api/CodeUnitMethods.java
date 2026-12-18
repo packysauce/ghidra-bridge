@@ -147,5 +147,34 @@ final class CodeUnitMethods implements ApiMethodProvider {
           }
           return Map.of(ApiVocabulary.CLEARED, true);
         });
+    registry.writeResult(
+        "code_unit.clear",
+        MethodEffects.mutation(true, true),
+        "Clear code units at an address, a length, or an address range (alias of data_unit.clear).",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR, clearSelector,
+                ApiVocabulary.LENGTH, WireSchema.integer(1, Integer.MAX_VALUE)),
+            ApiVocabulary.SELECTOR),
+        ApiSchemaCatalog.CLEARED_RECEIPT_SCHEMA,
+        request -> {
+          Map<String, Object> selected = selector(request);
+          if (ApiVocabulary.ADDRESS.equals(text(selected, ApiVocabulary.KIND))) {
+            registry
+                .services()
+                .listingService()
+                .clearDataUnits(
+                    text(selected, ApiVocabulary.ADDRESS),
+                    null,
+                    optionalInteger(request, ApiVocabulary.LENGTH));
+          } else {
+            registry
+                .services()
+                .listingService()
+                .clearDataUnits(
+                    text(selected, ApiVocabulary.START), text(selected, ApiVocabulary.END), null);
+          }
+          return Map.of(ApiVocabulary.CLEARED, true);
+        });
   }
 }

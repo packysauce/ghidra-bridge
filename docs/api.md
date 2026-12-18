@@ -14,12 +14,19 @@
 | `address.resolve` | `read-only` | Resolve an address and report its memory block, the function that contains it, and its primary symbol. |
 | `memory_block.get` | `read-only` | Get memory block data from the active program. |
 | `memory_block.list` | `read-only` | List memory block data in the active program. |
+| `memory_block.create` | `mutation` | Create a memory block and apply permissions/properties. |
+| `memory_block.delete` | `destructive mutation` | Delete a memory block by name. |
+| `memory_block.rename` | `mutation` | Rename a memory block. |
+| `memory_block.update` | `mutation` | Update memory block permissions, initialized state, volatile flag or comment. |
+| `memory_block.split` | `mutation` | Split a memory block at an address inside it; returns the first (original) block. |
+| `memory_block.merge` | `mutation` | Join two adjacent memory blocks into one; returns the joined block. |
 | `memory.read` | `read-only` | Read up to 65536 bytes at an address as hex or base64. The default length is 256 and the default encoding is hex. |
 | `memory.write` | `destructive mutation` | Write hex or base64 bytes at an address. |
 | `code_unit.list` | `read-only` | List each code unit in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
 | `data_unit.list` | `read-only` | List each data unit in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
 | `data_unit.create` | `mutation` | Create a data unit at an address from a data type. |
 | `data_unit.clear` | `destructive mutation` | Clear data/code units at an address, a length, or an address range. |
+| `code_unit.clear` | `destructive mutation` | Clear code units at an address, a length, or an address range (alias of data_unit.clear). |
 | `global_variable.get` | `read-only` | Get the global variable at one address. |
 | `global_variable.list` | `read-only` | List global variables in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
 | `global_variable.create` | `mutation` | Create typed data and a primary global variable label at an unused address. |
@@ -28,6 +35,8 @@
 | `global_variable.delete` | `destructive mutation` | Delete a global variable definition. Set delete_symbol to delete its primary label. |
 | `instruction.get` | `read-only` | Get instruction data from the active program. |
 | `instruction.list` | `read-only` | List each instruction in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
+| `instruction.assemble` | `mutation` | Assemble one instruction line at an address, patch its bytes and refresh disassembly. |
+| `instruction.patch` | `destructive mutation` | Patch raw bytes at an address and refresh disassembly at the instruction boundary. |
 | `flow_override.list` | `read-only` | List stored flow overrides. Select an address, function, or range. Use next_cursor to get the next page. |
 | `flow_override.patch` | `destructive mutation` | Set or clear flow overrides. Select an address, function, or range. |
 | `function.get` | `read-only` | Get function data from the active program. |
@@ -59,6 +68,8 @@
 | `namespace.create` | `mutation` | Create a namespace under parent_path (default /). |
 | `namespace.delete` | `destructive mutation` | Delete a non-global namespace by path. |
 | `reference.list` | `read-only` | List references from or to an address. Set filter.direction. |
+| `reference.create` | `mutation` | Create a user-defined memory reference from one address to another. |
+| `reference.delete` | `destructive mutation` | Delete a reference matching from/to/operand/type. Returns deleted=false when absent. |
 | `comment.get` | `read-only` | Get comment data from the active program. |
 | `comment.list` | `read-only` | List each comment in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |
 | `comment.create` | `mutation` | Create comment data in the active program. |
@@ -67,6 +78,9 @@
 | `comment.delete` | `destructive mutation` | Delete comment data from the active program. |
 | `data_type.apply` | `destructive mutation` | Apply a data type at an address, replacing conflicting data and optionally naming it. |
 | `data_type_category.list` | `read-only` | List data type category data in the active program. |
+| `data_type_category.create` | `mutation` | Create a data type category under a parent category path (default root). |
+| `data_type_category.rename` | `mutation` | Rename a data type category. |
+| `data_type_category.delete` | `destructive mutation` | Delete a data type category and its contents. |
 | `data_type.get` | `read-only` | Get data type data from the active program. |
 | `data_type.list` | `read-only` | List data type data in the active program. |
 | `data_type.create` | `mutation` | Create data type data in the active program. |

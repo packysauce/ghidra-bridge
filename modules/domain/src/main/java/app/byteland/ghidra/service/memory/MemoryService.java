@@ -38,4 +38,41 @@ public interface MemoryService {
    * Patches program memory with the specified byte sequence.
    */
   void patchMemory(String startRaw, ByteSequence bytes);
+
+  /**
+   * Creates a memory block and applies permissions/properties.
+   */
+  MemoryBlockResource createMemoryBlock(
+      String name,
+      String startRaw,
+      long size,
+      boolean initialized,
+      boolean overlay,
+      Boolean read,
+      Boolean write,
+      Boolean execute,
+      Boolean isVolatile,
+      String comment);
+
+  /** Deletes a memory block by name. */
+  void deleteMemoryBlock(String name);
+
+  /** Splits a memory block at an address; returns the original (first) block. */
+  MemoryBlockResource splitMemoryBlock(String name, String atRaw);
+
+  /** Joins two adjacent memory blocks; returns the joined block. */
+  MemoryBlockResource mergeMemoryBlocks(String firstName, String secondName);
+
+  /** Renames a memory block. */
+  MemoryBlockResource renameMemoryBlock(String name, String newName);
+
+  /** Updates permissions/initialized/volatile/comment of a memory block. */
+  MemoryBlockResource updateMemoryBlock(
+      String name,
+      Boolean initialized,
+      Boolean read,
+      Boolean write,
+      Boolean execute,
+      Boolean isVolatile,
+      String comment);
 }

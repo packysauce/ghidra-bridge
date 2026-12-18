@@ -59,7 +59,7 @@ class ApiCatalogTest {
         publicMethods);
 
     ApiCatalog catalog = ApiRegistry.catalog();
-    assertEquals(85, catalog.methods().size());
+    assertEquals(99, catalog.methods().size());
     Map<String, Object> description = catalog.interfaceDescription();
     assertEquals(catalog.interfaceVersion(), description.get("interface_version"));
     List<?> methods = (List<?>) description.get("methods");

@@ -2,6 +2,9 @@ package app.byteland.ghidra.api;
 
 import static app.byteland.ghidra.api.ApiRegistry.MAX_LIMIT;
 import static app.byteland.ghidra.api.ApiRegistry.addressScan;
+import static app.byteland.ghidra.api.ApiRegistry.byteEncoding;
+import static app.byteland.ghidra.api.ApiRegistry.integer;
+import static app.byteland.ghidra.api.ApiRegistry.validateByteLength;
 import static app.byteland.ghidra.api.ApiRegistry.filter;
 import static app.byteland.ghidra.api.ApiRegistry.flowOverrides;
 import static app.byteland.ghidra.api.ApiRegistry.flowScope;
@@ -12,6 +15,7 @@ import static app.byteland.ghidra.api.ApiRegistry.text;
 
 import app.byteland.ghidra.api.ApiMethod.MethodEffects;
 import app.byteland.ghidra.service.AddressScanOptions;
+import app.byteland.ghidra.service.ByteSequence;
 import app.byteland.ghidra.service.listing.FlowOverrideScope;
 import app.byteland.ghidra.service.listing.FlowOverrideValue;
 import java.util.List;
@@ -50,6 +54,56 @@ final class InstructionMethods implements ApiMethodProvider {
                     addressScan(request),
                     page.limit(),
                     page.cursor()));
+    registry.writeResource(
+        "instruction.assemble",
+        MethodEffects.mutation(false, false),
+        "Assemble one instruction line at an address, patch its bytes and refresh disassembly.",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR, addressSelector,
+                ApiVocabulary.PATCH,
+                WireSchema.object(
+                    ApiSchemaCatalog.props("assembly", WireSchema.nonBlankString()),
+                    "assembly")),
+            ApiVocabulary.SELECTOR,
+            ApiVocabulary.PATCH),
+        ApiSchemaCatalog.instructionFields(),
+        List.of(ApiVocabulary.ADDRESS),
+        request ->
+            registry
+                .services()
+                .listingService()
+                .assembleInstruction(
+                    text(selector(request), ApiVocabulary.ADDRESS),
+                    text(patch(request), "assembly")));
+    registry.writeResource(
+        "instruction.patch",
+        MethodEffects.mutation(true, true),
+        "Patch raw bytes at an address and refresh disassembly at the instruction boundary.",
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR, addressSelector,
+                ApiVocabulary.PATCH,
+                WireSchema.object(
+                    Map.of(ApiVocabulary.BYTES, ApiSchemaCatalog.byteSequenceSchema()),
+                    ApiVocabulary.BYTES)),
+            ApiVocabulary.SELECTOR,
+            ApiVocabulary.PATCH),
+        ApiSchemaCatalog.instructionFields(),
+        List.of(ApiVocabulary.ADDRESS),
+        request -> {
+          Map<String, Object> bytes = object(patch(request), ApiVocabulary.BYTES);
+          validateByteLength(bytes, "/patch/bytes");
+          return registry
+              .services()
+              .listingService()
+              .patchInstruction(
+                  text(selector(request), ApiVocabulary.ADDRESS),
+                  new ByteSequence(
+                      byteEncoding(text(bytes, ApiVocabulary.ENCODING)),
+                      text(bytes, ApiVocabulary.DATA),
+                      integer(bytes, ApiVocabulary.LENGTH, -1)));
+        });
     Map<String, Object> flowSelector = ApiSchemaCatalog.flowSelector();
     Map<String, Object> flowFilter =
         WireSchema.object(

@@ -9,10 +9,15 @@ import app.byteland.ghidra.service.datatype.DataTypeReference;
 import app.byteland.ghidra.service.datatype.DataTypeResource;
 import app.byteland.ghidra.service.datatype.DataTypeService;
 import app.byteland.ghidra.service.datatype.FunctionSignature;
+import ghidra.program.model.data.Category;
+import ghidra.program.model.data.CategoryPath;
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.DataTypeManager;
 import ghidra.program.model.data.Structure;
 import ghidra.program.model.data.Union;
+import ghidra.util.InvalidNameException;
+import ghidra.util.exception.DuplicateNameException;
+import ghidra.util.task.TaskMonitor;
 import java.util.NoSuchElementException;
 
 public final class DataTypeServiceImpl implements DataTypeService {
@@ -26,6 +31,69 @@ public final class DataTypeServiceImpl implements DataTypeService {
   public Page<DataTypeCategoryResource> listCategories(
       String categoryPath, int limit, String cursor) {
     return DataTypeQueries.listCategories(dataTypeManager(), categoryPath, limit, cursor);
+  }
+
+  @Override
+  public DataTypeCategoryResource createCategory(String parentPath, String name) {
+    String normalizedParent = parentPath == null || parentPath.isBlank() ? "/" : parentPath;
+    Category parent = dataTypeManager().getCategory(new CategoryPath(normalizedParent));
+    if (parent == null) {
+      throw new NoSuchElementException("category not found: " + normalizedParent);
+    }
+    try {
+      return describeCategory(parent.createCategory(name));
+    } catch (InvalidNameException error) {
+      throw new IllegalArgumentException("invalid category name: " + name, error);
+    }
+  }
+
+  @Override
+  public DataTypeCategoryResource renameCategory(String path, String newName) {
+    Category category = requireCategory(path);
+    if (category.isRoot()) {
+      throw new IllegalArgumentException("cannot rename the root category");
+    }
+    try {
+      category.setName(newName);
+    } catch (DuplicateNameException | InvalidNameException error) {
+      throw new IllegalArgumentException("invalid category name: " + newName, error);
+    }
+    return describeCategory(category);
+  }
+
+  @Override
+  public boolean deleteCategory(String path) {
+    Category category = requireCategory(path);
+    if (category.isRoot()) {
+      throw new IllegalArgumentException("cannot delete the root category");
+    }
+    parentOf(category).removeCategory(category.getName(), TaskMonitor.DUMMY);
+    return dataTypeManager().getCategory(new CategoryPath(path)) == null;
+  }
+
+  private Category requireCategory(String path) {
+    String normalized = path == null || path.isBlank() ? "/" : path;
+    Category category = dataTypeManager().getCategory(new CategoryPath(normalized));
+    if (category == null) {
+      throw new NoSuchElementException("category not found: " + normalized);
+    }
+    return category;
+  }
+
+  private Category parentOf(Category category) {
+    Category parent = category.getParent();
+    if (parent == null) {
+      throw new IllegalArgumentException("category has no parent: " + category.getCategoryPathName());
+    }
+    return parent;
+  }
+
+  private static DataTypeCategoryResource describeCategory(Category category) {
+    return new DataTypeCategoryResource(
+        category.getCategoryPath().getPath(),
+        category.getName(),
+        category.getCategories().length,
+        category.getDataTypes().length);
   }
 
   @Override
