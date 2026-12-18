@@ -12,6 +12,7 @@ final class ApiVocabulary {
   static final String BYTES = "bytes";
   static final String CALLING_CONVENTION = "calling_convention";
   static final String CASE_SENSITIVE = "case_sensitive";
+  static final String CATEGORY = "category";
   static final String CATEGORY_PATH = "category_path";
   static final String COMMENT = "comment";
   static final String CURSOR = "cursor";

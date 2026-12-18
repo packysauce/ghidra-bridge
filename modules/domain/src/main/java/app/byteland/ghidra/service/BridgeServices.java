@@ -2,6 +2,7 @@ package app.byteland.ghidra.service;
 
 import app.byteland.ghidra.service.address.AddressService;
 import app.byteland.ghidra.service.analysis.AnalysisService;
+import app.byteland.ghidra.service.bookmark.BookmarkService;
 import app.byteland.ghidra.service.comment.CommentService;
 import app.byteland.ghidra.service.datatype.DataTypeService;
 import app.byteland.ghidra.service.decompilation.DecompilationService;
@@ -34,9 +35,46 @@ public record BridgeServices(
     SymbolService symbolService,
     DataTypeService dataTypeService,
     ScriptService scriptService,
+    BookmarkService bookmarkService,
     TransactionRunner transactionRunner,
     String programName)
     implements AutoCloseable {
+
+  /** Backwards-compatible constructor for fixtures that predate B5. */
+  public BridgeServices(
+      ProgramService programService,
+      AddressService addressService,
+      CommentService commentService,
+      ReferenceService referenceService,
+      MemoryService memoryService,
+      ListingService listingService,
+      FunctionService functionService,
+      GlobalVariableService globalVariableService,
+      AnalysisService analysisService,
+      DecompilationService decompilationService,
+      SymbolService symbolService,
+      DataTypeService dataTypeService,
+      ScriptService scriptService,
+      TransactionRunner transactionRunner,
+      String programName) {
+    this(
+        programService,
+        addressService,
+        commentService,
+        referenceService,
+        memoryService,
+        listingService,
+        functionService,
+        globalVariableService,
+        analysisService,
+        decompilationService,
+        symbolService,
+        dataTypeService,
+        scriptService,
+        BookmarkService.unsupported(),
+        transactionRunner,
+        programName);
+  }
 
   /** Backwards-compatible constructor for fixtures that predate B10. */
   public BridgeServices(
@@ -86,6 +124,7 @@ public record BridgeServices(
     Objects.requireNonNull(symbolService, "symbolService");
     Objects.requireNonNull(dataTypeService, "dataTypeService");
     Objects.requireNonNull(scriptService, "scriptService");
+    Objects.requireNonNull(bookmarkService, "bookmarkService");
     Objects.requireNonNull(transactionRunner, "transactionRunner");
     Objects.requireNonNull(programName, "programName");
   }

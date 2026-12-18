@@ -2,6 +2,7 @@ package app.byteland.ghidra.adapter.ghidra;
 
 import app.byteland.ghidra.adapter.ghidra.address.AddressServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.analysis.AnalysisServiceImpl;
+import app.byteland.ghidra.adapter.ghidra.bookmark.BookmarkServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.comment.CommentServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.datatype.DataTypeServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.decompilation.DecompilationServiceImpl;
@@ -17,6 +18,7 @@ import app.byteland.ghidra.service.BridgeServices;
 import app.byteland.ghidra.service.TransactionRunner;
 import app.byteland.ghidra.service.address.AddressService;
 import app.byteland.ghidra.service.analysis.AnalysisService;
+import app.byteland.ghidra.service.bookmark.BookmarkService;
 import app.byteland.ghidra.service.comment.CommentService;
 import app.byteland.ghidra.service.datatype.DataTypeService;
 import app.byteland.ghidra.service.decompilation.DecompilationService;
@@ -60,6 +62,7 @@ public final class GhidraServiceFactory {
     AddressService addressService = new AddressServiceImpl(context);
     DataTypeService dataTypeService = new DataTypeServiceImpl(context);
     ScriptService scriptService = new ScriptServiceImpl(context);
+    BookmarkService bookmarkService = new BookmarkServiceImpl(context);
 
     return new BridgeServices(
         programService,
@@ -75,6 +78,7 @@ public final class GhidraServiceFactory {
         symbolService,
         dataTypeService,
         scriptService,
+        bookmarkService,
         new TransactionRunner() {
           @Override
           public <T> T run(Operation<T> operation) {

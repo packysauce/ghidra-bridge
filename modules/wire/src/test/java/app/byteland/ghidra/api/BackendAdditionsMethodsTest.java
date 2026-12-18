@@ -25,6 +25,8 @@ import app.byteland.ghidra.service.listing.ListingService;
 import app.byteland.ghidra.service.memory.MemoryService;
 import app.byteland.ghidra.service.program.ProgramService;
 import app.byteland.ghidra.service.reference.ReferenceService;
+import app.byteland.ghidra.service.bookmark.BookmarkResource;
+import app.byteland.ghidra.service.bookmark.BookmarkService;
 import app.byteland.ghidra.service.script.ScriptResource;
 import app.byteland.ghidra.service.script.ScriptRunResource;
 import app.byteland.ghidra.service.script.ScriptService;
@@ -65,6 +67,9 @@ class BackendAdditionsMethodsTest {
     final AtomicReference<List<Object>> clearedData = new AtomicReference<>();
     final AtomicReference<List<Object>> createdLocal = new AtomicReference<>();
     final AtomicReference<List<String>> deletedLocal = new AtomicReference<>();
+    final AtomicReference<BookmarkService.BookmarkQuery> bookmarkQuery = new AtomicReference<>();
+    final AtomicReference<List<String>> bookmarkUpsert = new AtomicReference<>();
+    final AtomicReference<List<String>> bookmarkDelete = new AtomicReference<>();
 
     BridgeServices services() {
       SymbolService symbols =
@@ -254,6 +259,46 @@ class BackendAdditionsMethodsTest {
                   default -> throw new AssertionError(method);
                 };
               });
+      BookmarkService bookmarks =
+          proxy(
+              BookmarkService.class,
+              (method, args) -> {
+                invoked.add("bookmark." + method);
+                return switch (method) {
+                  case "listBookmarks" -> {
+                    bookmarkQuery.set((BookmarkService.BookmarkQuery) args[0]);
+                    yield Page.of(
+                        List.of(
+                            new BookmarkResource(
+                                "7", "ram:00001000", "Note", "Analysis", "first note")),
+                        100,
+                        null);
+                  }
+                  case "upsertBookmark" -> {
+                    bookmarkUpsert.set(
+                        List.of(
+                            String.valueOf(args[0]),
+                            String.valueOf(args[1]),
+                            String.valueOf(args[2]),
+                            String.valueOf(args[3])));
+                    yield new BookmarkResource(
+                        "7",
+                        "ram:00001000",
+                        "Note",
+                        String.valueOf(args[2]),
+                        String.valueOf(args[3]));
+                  }
+                  case "deleteBookmark" -> {
+                    bookmarkDelete.set(
+                        List.of(
+                            String.valueOf(args[0]),
+                            String.valueOf(args[1]),
+                            String.valueOf(args[2])));
+                    yield true;
+                  }
+                  default -> throw new AssertionError(method);
+                };
+              });
       return new BridgeServices(
           unused(ProgramService.class),
           unused(AddressService.class),
@@ -268,6 +313,7 @@ class BackendAdditionsMethodsTest {
           symbols,
           unused(DataTypeService.class),
           scripts,
+          bookmarks,
           tx,
           "test");
     }
@@ -327,7 +373,10 @@ class BackendAdditionsMethodsTest {
             "script.read",
             "script.run_async",
             "script.get_run",
-            "script.cancel")) {
+            "script.cancel",
+            "bookmark.list",
+            "bookmark.upsert",
+            "bookmark.delete")) {
       assertTrue(registry.method(name) != null, "missing method " + name);
     }
     assertTrue(registry.method("namespace.list").effects().readOnly());
@@ -337,6 +386,10 @@ class BackendAdditionsMethodsTest {
     assertTrue(registry.method("data_unit.clear").effects().destructive());
     assertTrue(registry.method("function_local_variable.create").effects().requiresTransaction());
     assertTrue(registry.method("function_local_variable.delete").effects().destructive());
+    assertTrue(registry.method("bookmark.list").effects().readOnly());
+    assertTrue(registry.method("bookmark.upsert").effects().requiresTransaction());
+    assertTrue(registry.method("bookmark.upsert").effects().idempotent());
+    assertTrue(registry.method("bookmark.delete").effects().destructive());
     // Stack storage is part of the published function-local schema.
     ApiCatalog.MethodDescriptor createLocal =
         registry.methodCatalog().methods().stream()
@@ -524,6 +577,54 @@ class BackendAdditionsMethodsTest {
     Object read =
         registry.dispatch("script.read", Map.of("selector", Map.of("path", "/scripts/Hello.java")));
     assertTrue(String.valueOf(read).contains("// hi"), String.valueOf(read));
+  }
+
+  @Test
+  void bookmarkMethodsDispatchWithSchemaValidation() throws Exception {
+    Calls calls = new Calls();
+    ApiRegistry registry = calls.registry();
+    Map<?, ?> listed =
+        (Map<?, ?>)
+            registry.dispatch(
+                "bookmark.list",
+                Map.of("filter", Map.of("type", "Note"), "page", Map.of("limit", 10)));
+    assertEquals(1, ((List<?>) listed.get("items")).size());
+    assertEquals("Note", calls.bookmarkQuery.get().type());
+
+    Map<?, ?> upserted =
+        (Map<?, ?>)
+            registry.dispatch(
+                "bookmark.upsert",
+                Map.of(
+                    "resource",
+                    Map.of(
+                        "address", "ram:1000",
+                        "type", "Note",
+                        "category", "Analysis",
+                        "comment", "hello")));
+    assertEquals("ram:00001000", upserted.get("address"));
+    assertEquals(List.of("ram:1000", "Note", "Analysis", "hello"), calls.bookmarkUpsert.get());
+    assertEquals(1, calls.transactions.get());
+
+    Map<?, ?> deleted =
+        (Map<?, ?>)
+            registry.dispatch(
+                "bookmark.delete",
+                Map.of(
+                    "selector",
+                    Map.of("address", "ram:1000", "type", "Note", "category", "Analysis")));
+    assertEquals(Map.of("deleted", true), deleted);
+    assertEquals(List.of("ram:1000", "Note", "Analysis"), calls.bookmarkDelete.get());
+    assertEquals(2, calls.transactions.get());
+
+    assertThrows(
+        app.byteland.ghidra.api.ApiException.class,
+        () ->
+            registry.dispatch(
+                "bookmark.upsert",
+                Map.of(
+                    "resource",
+                    Map.of("address", "ram:1000", "type", "Bad", "category", "Analysis"))));
   }
 
 }

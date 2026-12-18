@@ -199,7 +199,8 @@ public final class ApiRegistry {
             new ReferenceMethods(this),
             new CommentMethods(this),
             new DataTypeMethods(this),
-            new ScriptMethods(this));
+            new ScriptMethods(this),
+            new BookmarkMethods(this));
     for (ApiMethodProvider provider : providers) {
       provider.register();
     }

@@ -8,12 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import app.byteland.ghidra.adapter.ghidra.GhidraTestSupport.ProgramHolder;
+import app.byteland.ghidra.adapter.ghidra.bookmark.BookmarkServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.function.FunctionServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.listing.ListingServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.symbol.SymbolServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.script.ScriptServiceImpl;
 import app.byteland.ghidra.service.script.ScriptService;
 import app.byteland.ghidra.service.Page;
+import app.byteland.ghidra.service.bookmark.BookmarkResource;
+import app.byteland.ghidra.service.bookmark.BookmarkService;
 import app.byteland.ghidra.service.datatype.DataTypeReference;
 import app.byteland.ghidra.service.function.FunctionService;
 import app.byteland.ghidra.service.function.VariableStorageReference;
@@ -275,6 +278,87 @@ class BackendAdditionsTest {
             java.util.NoSuchElementException.class,
             () -> scripts.getScriptRun("missing-run"));
       }
+    }
+  }
+
+  @Test
+  void bookmarkServiceUpsertsListsFiltersPagesAndDeletes() {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("bookmarks_b5")) {
+      holder.inTransaction(
+          program -> {
+            byte[] bytes = new byte[0x40];
+            Address base = program.getAddressFactory().getDefaultAddressSpace().getAddress(0x1000L);
+            program
+                .getMemory()
+                .createInitializedBlock(
+                    ".text",
+                    base,
+                    new ByteArrayInputStream(bytes),
+                    bytes.length,
+                    TaskMonitor.DUMMY,
+                    false);
+            GhidraSession session = GhidraTestSupport.sessionFor(program);
+            BookmarkService bookmarks = new BookmarkServiceImpl(session);
+            assertTrue(
+                bookmarks
+                    .listBookmarks(new BookmarkService.BookmarkQuery(null, null, null, 100, null))
+                    .items()
+                    .isEmpty());
+
+            BookmarkResource note =
+                bookmarks.upsertBookmark("ram:1000", "note", "Analysis", "first note");
+            assertEquals("Note", note.type());
+            assertEquals("ram:00001000", note.address());
+            assertEquals("first note", note.comment());
+            assertTrue(Long.parseLong(note.id()) > 0);
+            bookmarks.upsertBookmark("ram:1004", "INFO", "Analysis", "info note");
+            bookmarks.upsertBookmark("ram:1008", "Warning", "Other", "warning note");
+            BookmarkResource updated =
+                bookmarks.upsertBookmark("ram:1000", "Note", "Analysis", "updated note");
+            assertEquals(note.id(), updated.id(), "upsert replaces the same bookmark");
+            assertEquals("updated note", updated.comment());
+
+            var all = bookmarks.listBookmarks(
+                new BookmarkService.BookmarkQuery(null, null, null, 100, null));
+            assertEquals(3, all.items().size());
+            assertEquals("ram:00001000", all.items().getFirst().address());
+            var filteredType = bookmarks.listBookmarks(
+                new BookmarkService.BookmarkQuery(null, "warning", null, 100, null));
+            assertEquals(1, filteredType.items().size());
+            assertEquals("ram:00001008", filteredType.items().getFirst().address());
+            var filteredAddress = bookmarks.listBookmarks(
+                new BookmarkService.BookmarkQuery("ram:1004", null, null, 100, null));
+            assertEquals(1, filteredAddress.items().size());
+            assertEquals("Info", filteredAddress.items().getFirst().type());
+            var filteredCategory = bookmarks.listBookmarks(
+                new BookmarkService.BookmarkQuery(null, null, "Other", 100, null));
+            assertEquals(1, filteredCategory.items().size());
+
+            var firstPage = bookmarks.listBookmarks(
+                new BookmarkService.BookmarkQuery(null, null, null, 1, null));
+            assertEquals(1, firstPage.items().size());
+            assertNotNull(firstPage.nextCursor());
+            var secondPage = bookmarks.listBookmarks(
+                new BookmarkService.BookmarkQuery(null, null, null, 1, firstPage.nextCursor()));
+            assertEquals(1, secondPage.items().size());
+            assertEquals("ram:00001004", secondPage.items().getFirst().address());
+
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> bookmarks.upsertBookmark("ram:1000", "bad", "Analysis", "no"));
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> bookmarks.upsertBookmark("not-an-address", "Note", "Analysis", "no"));
+
+            assertTrue(bookmarks.deleteBookmark("ram:1000", "Note", "Analysis"));
+            assertFalse(bookmarks.deleteBookmark("ram:1000", "Note", "Analysis"));
+            assertEquals(
+                2,
+                bookmarks
+                    .listBookmarks(new BookmarkService.BookmarkQuery(null, null, null, 100, null))
+                    .items()
+                    .size());
+          });
     }
   }
 
