@@ -37,6 +37,10 @@ public final class ApiRegistry {
       new LinkedHashMap<>();
   private final ApiCatalog catalogSnapshot;
   private BatchMethod batchMethod;
+  private final Object explicitTransactionLock = new Object();
+  private ExplicitTransaction explicitTransaction;
+  private long explicitTransactionSequence;
+  private long changeSequence;
 
   public ApiRegistry(
       BridgeServices services,
@@ -157,10 +161,95 @@ public final class ApiRegistry {
           "writes are unavailable while analysis is running",
           "/method");
     }
+    Object result;
     if (method.effects().requiresTransaction() && ownTransaction) {
-      return bridgeServices.transactionRunner().run(() -> method.invokeDecoded(decoded));
+      result = bridgeServices.transactionRunner().run(() -> method.invokeDecoded(decoded));
+    } else {
+      result = method.invokeDecoded(decoded);
     }
-    return method.invokeDecoded(decoded);
+    recordTransactionChange(method);
+    return result;
+  }
+
+  private void recordTransactionChange(ApiMethod<Map<String, Object>, Object> method) {
+    if (!method.effects().mutatesProgram() || method.name().startsWith("transaction.")) return;
+    synchronized (explicitTransactionLock) {
+      if (explicitTransaction == null) return;
+      explicitTransaction.changes.add(
+          Map.of(
+              "id", "change-" + (++changeSequence),
+              "method", method.name(),
+              "description", method.description()));
+    }
+  }
+
+  Map<String, Object> beginExplicitTransaction() {
+    synchronized (explicitTransactionLock) {
+      if (explicitTransaction != null) {
+        throw new ApiException(
+            409,
+            "transaction_active",
+            "a transaction is already active: " + explicitTransaction.id,
+            "/transaction");
+      }
+      bridgeServices.transactionRunner().begin();
+      long seq = ++explicitTransactionSequence;
+      explicitTransaction = new ExplicitTransaction("tx-" + seq);
+      return explicitTransaction.toMap("active", false);
+    }
+  }
+
+  Map<String, Object> commitExplicitTransaction(String id) {
+    synchronized (explicitTransactionLock) {
+      ExplicitTransaction transaction = requireExplicitTransaction(id);
+      bridgeServices.transactionRunner().commit();
+      Map<String, Object> result = transaction.toMap("committed", false);
+      explicitTransaction = null;
+      return result;
+    }
+  }
+
+  Map<String, Object> abortExplicitTransaction(String id) {
+    synchronized (explicitTransactionLock) {
+      ExplicitTransaction transaction = requireExplicitTransaction(id);
+      bridgeServices.transactionRunner().abort();
+      Map<String, Object> result = transaction.toMap("aborted", true);
+      explicitTransaction = null;
+      return result;
+    }
+  }
+
+  private ExplicitTransaction requireExplicitTransaction(String id) {
+    if (explicitTransaction == null) {
+      throw new ApiException(
+          409, "no_transaction", "no explicit transaction is active", "/selector/id");
+    }
+    if (id != null && !id.equals(explicitTransaction.id)) {
+      throw new ApiException(
+          404,
+          "transaction_not_found",
+          "no active transaction with id: " + id,
+          "/selector/id");
+    }
+    return explicitTransaction;
+  }
+
+  private static final class ExplicitTransaction {
+    final String id;
+    final List<Map<String, Object>> changes = new ArrayList<>();
+
+    ExplicitTransaction(String id) {
+      this.id = id;
+    }
+
+    Map<String, Object> toMap(String state, boolean rolledBack) {
+      Map<String, Object> result = new LinkedHashMap<>();
+      result.put("id", id);
+      result.put("state", state);
+      result.put("changes", List.copyOf(changes));
+      result.put("rolled_back", rolledBack);
+      return result;
+    }
   }
 
   private void registerInterface() {
@@ -201,7 +290,8 @@ public final class ApiRegistry {
             new DataTypeMethods(this),
             new ScriptMethods(this),
             new BookmarkMethods(this),
-            new SearchMethods(this));
+            new SearchMethods(this),
+            new TransactionMethods(this));
     for (ApiMethodProvider provider : providers) {
       provider.register();
     }

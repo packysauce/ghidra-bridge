@@ -2,6 +2,7 @@ package app.byteland.ghidra.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,6 +74,9 @@ class BackendAdditionsMethodsTest {
     final AtomicReference<List<String>> bookmarkUpsert = new AtomicReference<>();
     final AtomicReference<List<String>> bookmarkDelete = new AtomicReference<>();
     final AtomicReference<SearchService.SearchQuery> searchQuery = new AtomicReference<>();
+    final AtomicInteger txBegins = new AtomicInteger();
+    final AtomicInteger txCommits = new AtomicInteger();
+    final AtomicInteger txAborts = new AtomicInteger();
 
     BridgeServices services() {
       SymbolService symbols =
@@ -192,6 +196,21 @@ class BackendAdditionsMethodsTest {
               } catch (Exception error) {
                 throw new RuntimeException(error);
               }
+            }
+
+            @Override
+            public void begin() {
+              txBegins.incrementAndGet();
+            }
+
+            @Override
+            public void commit() {
+              txCommits.incrementAndGet();
+            }
+
+            @Override
+            public void abort() {
+              txAborts.incrementAndGet();
             }
           };
       AnalysisService analysis =
@@ -394,7 +413,10 @@ class BackendAdditionsMethodsTest {
             "bookmark.delete",
             "search.text",
             "search.instructions",
-            "search.memory")) {
+            "search.memory",
+            "transaction.begin",
+            "transaction.commit",
+            "transaction.abort")) {
       assertTrue(registry.method(name) != null, "missing method " + name);
     }
     assertTrue(registry.method("namespace.list").effects().readOnly());
@@ -411,6 +433,8 @@ class BackendAdditionsMethodsTest {
     assertTrue(registry.method("search.text").effects().readOnly());
     assertTrue(registry.method("search.instructions").effects().readOnly());
     assertTrue(registry.method("search.memory").effects().readOnly());
+    assertFalse(registry.method("transaction.begin").effects().requiresTransaction());
+    assertTrue(registry.method("transaction.abort").effects().destructive());
     // Stack storage is part of the published function-local schema.
     ApiCatalog.MethodDescriptor createLocal =
         registry.methodCatalog().methods().stream()
@@ -682,6 +706,59 @@ class BackendAdditionsMethodsTest {
     assertThrows(
         app.byteland.ghidra.api.ApiException.class,
         () -> registry.dispatch("search.text", Map.of("filter", Map.of())));
+  }
+
+  @Test
+  void transactionMethodsBeginCommitAbortAndTrackChanges() throws Exception {
+    Calls calls = new Calls();
+    ApiRegistry registry = calls.registry();
+    Map<?, ?> begun = (Map<?, ?>) registry.dispatch("transaction.begin", Map.of());
+    String txId = (String) begun.get("id");
+    assertNotNull(txId);
+    assertEquals("active", begun.get("state"));
+    assertEquals(List.of(), begun.get("changes"));
+    assertEquals(1, calls.txBegins.get());
+
+    registry.dispatch(
+        "bookmark.upsert",
+        Map.of(
+            "resource",
+            Map.of("address", "ram:1000", "type", "Note", "category", "Analysis", "comment", "hi")));
+    Map<?, ?> committed =
+        (Map<?, ?>) registry.dispatch("transaction.commit", Map.of("selector", Map.of("id", txId)));
+    assertEquals("committed", committed.get("state"));
+    assertEquals(false, committed.get("rolled_back"));
+    assertEquals(1, ((List<?>) committed.get("changes")).size());
+    Map<?, ?> change = (Map<?, ?>) ((List<?>) committed.get("changes")).get(0);
+    assertTrue(((String) change.get("id")).startsWith("change-"));
+    assertEquals("bookmark.upsert", change.get("method"));
+    assertEquals(1, calls.txCommits.get());
+
+    Map<?, ?> begun2 = (Map<?, ?>) registry.dispatch("transaction.begin", Map.of());
+    String tx2 = (String) begun2.get("id");
+    assertFalse(txId.equals(tx2));
+    registry.dispatch(
+        "bookmark.upsert",
+        Map.of(
+            "resource",
+            Map.of("address", "ram:1004", "type", "Info", "category", "Analysis")));
+    Map<?, ?> aborted =
+        (Map<?, ?>) registry.dispatch("transaction.abort", Map.of("selector", Map.of("id", tx2)));
+    assertEquals("aborted", aborted.get("state"));
+    assertEquals(true, aborted.get("rolled_back"));
+    assertEquals(1, ((List<?>) aborted.get("changes")).size());
+    assertEquals(1, calls.txAborts.get());
+
+    assertThrows(
+        app.byteland.ghidra.api.ApiException.class,
+        () -> registry.dispatch("transaction.abort", Map.of("selector", Map.of("id", tx2))));
+    registry.dispatch("transaction.begin", Map.of());
+    assertThrows(
+        app.byteland.ghidra.api.ApiException.class,
+        () -> registry.dispatch("transaction.begin", Map.of()));
+    assertThrows(
+        app.byteland.ghidra.api.ApiException.class,
+        () -> registry.dispatch("transaction.abort", Map.of("selector", Map.of("id", "wrong"))));
   }
 
 }

@@ -88,6 +88,26 @@ public final class GhidraServiceFactory {
           public <T> T run(Operation<T> operation) {
             return context.withTransaction(operation::execute);
           }
+
+          @Override
+          public void begin() {
+            context.beginExplicitTransaction();
+          }
+
+          @Override
+          public void commit() {
+            context.commitExplicitTransaction();
+          }
+
+          @Override
+          public void abort() {
+            context.abortExplicitTransaction();
+          }
+
+          @Override
+          public boolean active() {
+            return context.explicitTransactionActive();
+          }
         },
         context.currentProgram().getName());
   }

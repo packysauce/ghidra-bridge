@@ -450,4 +450,49 @@ class BackendAdditionsTest {
     }
   }
 
+  @Test
+  void explicitTransactionCommitsAndRollsBackChanges() {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("transactions_b6")) {
+      Program program = holder.program();
+      Address base = program.getAddressFactory().getDefaultAddressSpace().getAddress(0x1000L);
+      holder.inTransaction(
+          p ->
+              p.getMemory()
+                  .createInitializedBlock(
+                      ".text",
+                      base,
+                      new ByteArrayInputStream(new byte[0x10]),
+                      0x10,
+                      TaskMonitor.DUMMY,
+                      false));
+      GhidraSession session = GhidraTestSupport.sessionFor(program);
+      session.beginExplicitTransaction();
+      assertTrue(session.explicitTransactionActive());
+      session.withTransaction(
+          () -> {
+            program.getSymbolTable().createLabel(base, "rolled_back_symbol", SourceType.USER_DEFINED);
+            return null;
+          });
+      session.abortExplicitTransaction();
+      assertFalse(session.explicitTransactionActive());
+      assertFalse(
+          program.getSymbolTable().getSymbolIterator("rolled_back_symbol", true).hasNext(),
+          "aborted transaction rolls the symbol back");
+
+      session.beginExplicitTransaction();
+      session.withTransaction(
+          () -> {
+            program.getSymbolTable().createLabel(base, "committed_symbol", SourceType.USER_DEFINED);
+            return null;
+          });
+      session.commitExplicitTransaction();
+      assertFalse(session.explicitTransactionActive());
+      assertTrue(
+          program.getSymbolTable().getSymbolIterator("committed_symbol", true).hasNext(),
+          "committed transaction keeps the symbol");
+      assertThrows(IllegalStateException.class, session::commitExplicitTransaction);
+      assertThrows(IllegalStateException.class, session::abortExplicitTransaction);
+    }
+  }
+
 }

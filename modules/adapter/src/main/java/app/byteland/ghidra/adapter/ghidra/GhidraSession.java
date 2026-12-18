@@ -14,6 +14,7 @@ public final class GhidraSession {
   private final GhidraScript ghidraScript;
   private final Object executionLock = new Object();
   private int transactionDepth;
+  private boolean explicitTransaction;
 
   public GhidraSession(GhidraScript script) {
     this.ghidraScript = Objects.requireNonNull(script, "script");
@@ -77,6 +78,54 @@ public final class GhidraSession {
     }
     ghidra.program.model.symbol.Reference[] outgoing = manager.getReferencesFrom(address);
     return outgoing == null ? java.util.List.of() : java.util.Arrays.asList(outgoing);
+  }
+
+  public void beginExplicitTransaction() {
+    synchronized (executionLock) {
+      if (explicitTransaction || transactionDepth > 0) {
+        throw new IllegalStateException("a transaction is already active");
+      }
+      ghidraScript.end(true);
+      ghidraScript.start();
+      transactionDepth++;
+      explicitTransaction = true;
+    }
+  }
+
+  public void commitExplicitTransaction() {
+    synchronized (executionLock) {
+      if (!explicitTransaction) {
+        throw new IllegalStateException("no explicit transaction is active");
+      }
+      explicitTransaction = false;
+      transactionDepth--;
+      try {
+        ghidraScript.end(true);
+      } finally {
+        ghidraScript.start();
+      }
+    }
+  }
+
+  public void abortExplicitTransaction() {
+    synchronized (executionLock) {
+      if (!explicitTransaction) {
+        throw new IllegalStateException("no explicit transaction is active");
+      }
+      explicitTransaction = false;
+      transactionDepth--;
+      try {
+        ghidraScript.end(false);
+      } finally {
+        ghidraScript.start();
+      }
+    }
+  }
+
+  public boolean explicitTransactionActive() {
+    synchronized (executionLock) {
+      return explicitTransaction;
+    }
   }
 
   public <T> T withTransaction(TransactionalOperation<T> operation) {

@@ -81,6 +81,9 @@
 | `search.text` | `read-only` | Search listing text, comments, symbols, and strings with a literal or regex query. |
 | `search.instructions` | `read-only` | Search disassembled instructions with a literal or regex query. |
 | `search.memory` | `read-only` | Search initialized memory for a literal byte/string pattern or regex. |
+| `transaction.begin` | `mutation` | Begin an explicit transaction that spans bridge requests. Mutating methods nest inside it until commit or abort. |
+| `transaction.commit` | `mutation` | Commit the active explicit transaction and return the change ids it made. |
+| `transaction.abort` | `destructive mutation` | Abort the active explicit transaction, rolling back its changes and returning their change ids. |
 | `batch.execute` | `destructive mutation` | Check a batch. Run its items in order. Use per_item to keep item errors. Use all_or_none to revert the batch after an error. |
 
 Use the input schema for each method. The bridge rejects unknown fields and type conversions.
