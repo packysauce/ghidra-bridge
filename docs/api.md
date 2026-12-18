@@ -78,6 +78,9 @@
 | `bookmark.list` | `read-only` | List Ghidra bookmarks sorted by address, type, and category. Filter by address, type, or category. |
 | `bookmark.upsert` | `mutation` | Create or replace a bookmark at an address, type, and category. |
 | `bookmark.delete` | `destructive mutation` | Delete a bookmark by address, type, and category. Returns deleted=false when absent. |
+| `search.text` | `read-only` | Search listing text, comments, symbols, and strings with a literal or regex query. |
+| `search.instructions` | `read-only` | Search disassembled instructions with a literal or regex query. |
+| `search.memory` | `read-only` | Search initialized memory for a literal byte/string pattern or regex. |
 | `batch.execute` | `destructive mutation` | Check a batch. Run its items in order. Use per_item to keep item errors. Use all_or_none to revert the batch after an error. |
 
 Use the input schema for each method. The bridge rejects unknown fields and type conversions.

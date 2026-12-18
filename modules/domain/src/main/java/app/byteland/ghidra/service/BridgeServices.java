@@ -13,6 +13,7 @@ import app.byteland.ghidra.service.memory.MemoryService;
 import app.byteland.ghidra.service.program.ProgramService;
 import app.byteland.ghidra.service.reference.ReferenceService;
 import app.byteland.ghidra.service.script.ScriptService;
+import app.byteland.ghidra.service.search.SearchService;
 import app.byteland.ghidra.service.symbol.SymbolService;
 import java.util.Objects;
 
@@ -36,9 +37,48 @@ public record BridgeServices(
     DataTypeService dataTypeService,
     ScriptService scriptService,
     BookmarkService bookmarkService,
+    SearchService searchService,
     TransactionRunner transactionRunner,
     String programName)
     implements AutoCloseable {
+
+  /** Backwards-compatible constructor for fixtures that predate B4. */
+  public BridgeServices(
+      ProgramService programService,
+      AddressService addressService,
+      CommentService commentService,
+      ReferenceService referenceService,
+      MemoryService memoryService,
+      ListingService listingService,
+      FunctionService functionService,
+      GlobalVariableService globalVariableService,
+      AnalysisService analysisService,
+      DecompilationService decompilationService,
+      SymbolService symbolService,
+      DataTypeService dataTypeService,
+      ScriptService scriptService,
+      BookmarkService bookmarkService,
+      TransactionRunner transactionRunner,
+      String programName) {
+    this(
+        programService,
+        addressService,
+        commentService,
+        referenceService,
+        memoryService,
+        listingService,
+        functionService,
+        globalVariableService,
+        analysisService,
+        decompilationService,
+        symbolService,
+        dataTypeService,
+        scriptService,
+        bookmarkService,
+        SearchService.unsupported(),
+        transactionRunner,
+        programName);
+  }
 
   /** Backwards-compatible constructor for fixtures that predate B5. */
   public BridgeServices(
@@ -72,6 +112,7 @@ public record BridgeServices(
         dataTypeService,
         scriptService,
         BookmarkService.unsupported(),
+        SearchService.unsupported(),
         transactionRunner,
         programName);
   }
@@ -125,6 +166,7 @@ public record BridgeServices(
     Objects.requireNonNull(dataTypeService, "dataTypeService");
     Objects.requireNonNull(scriptService, "scriptService");
     Objects.requireNonNull(bookmarkService, "bookmarkService");
+    Objects.requireNonNull(searchService, "searchService");
     Objects.requireNonNull(transactionRunner, "transactionRunner");
     Objects.requireNonNull(programName, "programName");
   }

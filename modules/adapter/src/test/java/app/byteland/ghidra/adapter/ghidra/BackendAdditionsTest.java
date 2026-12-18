@@ -13,7 +13,10 @@ import app.byteland.ghidra.adapter.ghidra.function.FunctionServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.listing.ListingServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.symbol.SymbolServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.script.ScriptServiceImpl;
+import app.byteland.ghidra.adapter.ghidra.search.SearchServiceImpl;
 import app.byteland.ghidra.service.script.ScriptService;
+import app.byteland.ghidra.service.search.SearchResource;
+import app.byteland.ghidra.service.search.SearchService;
 import app.byteland.ghidra.service.Page;
 import app.byteland.ghidra.service.bookmark.BookmarkResource;
 import app.byteland.ghidra.service.bookmark.BookmarkService;
@@ -34,6 +37,7 @@ import ghidra.util.UniversalIdGenerator;
 import ghidra.util.task.TaskMonitor;
 import java.io.ByteArrayInputStream;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Adapter tests for the B1-B3 bridge additions: symbols/namespaces, data typing, locals. */
@@ -358,6 +362,90 @@ class BackendAdditionsTest {
                     .listBookmarks(new BookmarkService.BookmarkQuery(null, null, null, 100, null))
                     .items()
                     .size());
+          });
+    }
+  }
+
+  @Test
+  void searchServiceSearchesTextSymbolsCommentsInstructionsAndMemory() {
+    try (ProgramHolder holder = GhidraTestSupport.createX64Program("search_b4")) {
+      holder.inTransaction(
+          program -> {
+            byte[] bytes = "MZ hello search world".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            Address base = program.getAddressFactory().getDefaultAddressSpace().getAddress(0x1000L);
+            program
+                .getMemory()
+                .createInitializedBlock(
+                    ".text",
+                    base,
+                    new ByteArrayInputStream(bytes),
+                    bytes.length,
+                    TaskMonitor.DUMMY,
+                    false);
+            program.getSymbolTable().createLabel(base, "needle_symbol", SourceType.USER_DEFINED);
+            program.getListing().setComment(base, ghidra.program.model.listing.CommentType.EOL, "needle comment");
+            GhidraSession session = GhidraTestSupport.sessionFor(program);
+            SearchService search = new SearchServiceImpl(session);
+
+            SearchService.SearchQuery memoryQuery =
+                new SearchService.SearchQuery("hello", false, false, "ram:1000", "ram:1030", null, 100, null);
+            var memoryHits = search.searchMemory(memoryQuery);
+            assertEquals(1, memoryHits.items().size());
+            assertEquals("memory", memoryHits.items().getFirst().kind());
+            assertEquals("ram:00001003", memoryHits.items().getFirst().address());
+            assertEquals("hello", memoryHits.items().getFirst().snippet());
+            assertEquals(5, memoryHits.items().getFirst().length());
+
+            var caseInsensitive = search.searchMemory(
+                new SearchService.SearchQuery("HELLO", false, false, null, null, null, 100, null));
+            assertEquals(1, caseInsensitive.items().size());
+            var caseSensitive = search.searchMemory(
+                new SearchService.SearchQuery("HELLO", false, true, null, null, null, 100, null));
+            assertTrue(caseSensitive.items().isEmpty());
+            var regexHits = search.searchMemory(
+                new SearchService.SearchQuery("s[ae]arch", true, false, null, null, null, 100, null));
+            assertEquals(1, regexHits.items().size());
+            assertEquals("ram:00001009", regexHits.items().getFirst().address());
+
+            var symbolHits = search.searchText(
+                new SearchService.SearchQuery("needle", false, false, null, null, List.of("symbols"), 100, null));
+            assertEquals(1, symbolHits.items().size());
+            assertEquals("symbol", symbolHits.items().getFirst().kind());
+            assertEquals("needle_symbol", symbolHits.items().getFirst().snippet());
+            var commentHits = search.searchText(
+                new SearchService.SearchQuery("needle", false, false, null, null, List.of("comments"), 100, null));
+            assertEquals(1, commentHits.items().size());
+            assertEquals("comment", commentHits.items().getFirst().kind());
+            var both = search.searchText(
+                new SearchService.SearchQuery("needle", false, false, null, null, null, 100, null));
+            assertEquals(2, both.items().size());
+            var firstPage = search.searchText(
+                new SearchService.SearchQuery("needle", false, false, null, null, null, 1, null));
+            assertEquals(1, firstPage.items().size());
+            assertNotNull(firstPage.nextCursor());
+            var secondPage = search.searchText(
+                new SearchService.SearchQuery("needle", false, false, null, null, null, 1, firstPage.nextCursor()));
+            assertEquals(1, secondPage.items().size());
+
+            // No instructions were disassembled in this fixture.
+            assertTrue(search.searchInstructions(
+                new SearchService.SearchQuery("nop", false, false, null, null, null, 100, null)).items().isEmpty());
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> search.searchText(
+                    new SearchService.SearchQuery("needle", false, false, null, null, List.of("bad"), 100, null)));
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> search.searchMemory(
+                    new SearchService.SearchQuery("[", true, false, null, null, null, 100, null)));
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> search.searchMemory(
+                    new SearchService.SearchQuery("hello", false, false, "ram:1030", "ram:1000", null, 100, null)));
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> search.searchText(
+                    new SearchService.SearchQuery(" ", false, false, null, null, null, 100, null)));
           });
     }
   }

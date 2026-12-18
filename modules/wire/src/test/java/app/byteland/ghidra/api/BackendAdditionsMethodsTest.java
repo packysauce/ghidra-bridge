@@ -30,6 +30,8 @@ import app.byteland.ghidra.service.bookmark.BookmarkService;
 import app.byteland.ghidra.service.script.ScriptResource;
 import app.byteland.ghidra.service.script.ScriptRunResource;
 import app.byteland.ghidra.service.script.ScriptService;
+import app.byteland.ghidra.service.search.SearchResource;
+import app.byteland.ghidra.service.search.SearchService;
 import app.byteland.ghidra.service.symbol.NamespaceResource;
 import app.byteland.ghidra.service.symbol.SymbolResource;
 import app.byteland.ghidra.service.symbol.SymbolService;
@@ -70,6 +72,7 @@ class BackendAdditionsMethodsTest {
     final AtomicReference<BookmarkService.BookmarkQuery> bookmarkQuery = new AtomicReference<>();
     final AtomicReference<List<String>> bookmarkUpsert = new AtomicReference<>();
     final AtomicReference<List<String>> bookmarkDelete = new AtomicReference<>();
+    final AtomicReference<SearchService.SearchQuery> searchQuery = new AtomicReference<>();
 
     BridgeServices services() {
       SymbolService symbols =
@@ -299,6 +302,17 @@ class BackendAdditionsMethodsTest {
                   default -> throw new AssertionError(method);
                 };
               });
+      SearchService search =
+          proxy(
+              SearchService.class,
+              (method, args) -> {
+                invoked.add("search." + method);
+                searchQuery.set((SearchService.SearchQuery) args[0]);
+                return Page.of(
+                    List.of(new SearchResource("instruction", "ram:00001000", "mov rax, 1", 5)),
+                    100,
+                    null);
+              });
       return new BridgeServices(
           unused(ProgramService.class),
           unused(AddressService.class),
@@ -314,6 +328,7 @@ class BackendAdditionsMethodsTest {
           unused(DataTypeService.class),
           scripts,
           bookmarks,
+          search,
           tx,
           "test");
     }
@@ -376,7 +391,10 @@ class BackendAdditionsMethodsTest {
             "script.cancel",
             "bookmark.list",
             "bookmark.upsert",
-            "bookmark.delete")) {
+            "bookmark.delete",
+            "search.text",
+            "search.instructions",
+            "search.memory")) {
       assertTrue(registry.method(name) != null, "missing method " + name);
     }
     assertTrue(registry.method("namespace.list").effects().readOnly());
@@ -390,6 +408,9 @@ class BackendAdditionsMethodsTest {
     assertTrue(registry.method("bookmark.upsert").effects().requiresTransaction());
     assertTrue(registry.method("bookmark.upsert").effects().idempotent());
     assertTrue(registry.method("bookmark.delete").effects().destructive());
+    assertTrue(registry.method("search.text").effects().readOnly());
+    assertTrue(registry.method("search.instructions").effects().readOnly());
+    assertTrue(registry.method("search.memory").effects().readOnly());
     // Stack storage is part of the published function-local schema.
     ApiCatalog.MethodDescriptor createLocal =
         registry.methodCatalog().methods().stream()
@@ -625,6 +646,42 @@ class BackendAdditionsMethodsTest {
                 Map.of(
                     "resource",
                     Map.of("address", "ram:1000", "type", "Bad", "category", "Analysis"))));
+  }
+
+  @Test
+  void searchMethodsDispatchWithSchemaValidation() throws Exception {
+    Calls calls = new Calls();
+    ApiRegistry registry = calls.registry();
+    Map<?, ?> text =
+        (Map<?, ?>)
+            registry.dispatch(
+                "search.text",
+                Map.of(
+                    "filter",
+                    Map.of(
+                        "query", "mov",
+                        "regex", false,
+                        "case_sensitive", true,
+                        "range", Map.of("start", "ram:1000", "end", "ram:2000"),
+                        "scopes", List.of("instructions", "symbols")),
+                    "page", Map.of("limit", 10)));
+    assertEquals(1, ((List<?>) text.get("items")).size());
+    assertEquals("mov", calls.searchQuery.get().query());
+    assertFalse(calls.searchQuery.get().regex());
+    assertTrue(calls.searchQuery.get().caseSensitive());
+    assertEquals("ram:1000", calls.searchQuery.get().start());
+    assertEquals("ram:2000", calls.searchQuery.get().end());
+    assertEquals(List.of("instructions", "symbols"), calls.searchQuery.get().scopes());
+    assertEquals(10, calls.searchQuery.get().limit());
+
+    registry.dispatch("search.memory", Map.of("filter", Map.of("query", "4d5a", "regex", false)));
+    assertEquals("4d5a", calls.searchQuery.get().query());
+    assertThrows(
+        app.byteland.ghidra.api.ApiException.class,
+        () -> registry.dispatch("search.text", Map.of("filter", Map.of("query", "x", "scopes", List.of("bad")))));
+    assertThrows(
+        app.byteland.ghidra.api.ApiException.class,
+        () -> registry.dispatch("search.text", Map.of("filter", Map.of())));
   }
 
 }

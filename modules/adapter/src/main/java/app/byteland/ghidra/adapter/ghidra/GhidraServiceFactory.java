@@ -13,6 +13,7 @@ import app.byteland.ghidra.adapter.ghidra.memory.MemoryServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.program.ProgramServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.reference.ReferenceServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.script.ScriptServiceImpl;
+import app.byteland.ghidra.adapter.ghidra.search.SearchServiceImpl;
 import app.byteland.ghidra.adapter.ghidra.symbol.SymbolServiceImpl;
 import app.byteland.ghidra.service.BridgeServices;
 import app.byteland.ghidra.service.TransactionRunner;
@@ -29,6 +30,7 @@ import app.byteland.ghidra.service.memory.MemoryService;
 import app.byteland.ghidra.service.program.ProgramService;
 import app.byteland.ghidra.service.reference.ReferenceService;
 import app.byteland.ghidra.service.script.ScriptService;
+import app.byteland.ghidra.service.search.SearchService;
 import app.byteland.ghidra.service.symbol.SymbolService;
 import ghidra.app.script.GhidraScript;
 import java.util.Objects;
@@ -63,6 +65,7 @@ public final class GhidraServiceFactory {
     DataTypeService dataTypeService = new DataTypeServiceImpl(context);
     ScriptService scriptService = new ScriptServiceImpl(context);
     BookmarkService bookmarkService = new BookmarkServiceImpl(context);
+    SearchService searchService = new SearchServiceImpl(context);
 
     return new BridgeServices(
         programService,
@@ -79,6 +82,7 @@ public final class GhidraServiceFactory {
         dataTypeService,
         scriptService,
         bookmarkService,
+        searchService,
         new TransactionRunner() {
           @Override
           public <T> T run(Operation<T> operation) {

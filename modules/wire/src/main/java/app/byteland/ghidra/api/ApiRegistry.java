@@ -200,7 +200,8 @@ public final class ApiRegistry {
             new CommentMethods(this),
             new DataTypeMethods(this),
             new ScriptMethods(this),
-            new BookmarkMethods(this));
+            new BookmarkMethods(this),
+            new SearchMethods(this));
     for (ApiMethodProvider provider : providers) {
       provider.register();
     }
