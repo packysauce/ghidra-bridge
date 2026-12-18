@@ -329,7 +329,9 @@ public final class ScriptServiceImpl implements ScriptService {
     final StringBuffer output = new StringBuffer();
     volatile String status = "running";
     volatile String error;
-    volatile int exitCode = -1;
+    // The wire schema allows exit_code >= 0 while a run is still active; -1 is
+    // outside the contract (and made script.run_async fail output validation).
+    volatile int exitCode = 0;
     volatile long finishedAt;
 
     RunState(String id, String path, String name, List<String> args) {
