@@ -21,8 +21,24 @@ public interface DecompilationService extends AutoCloseable {
       boolean includeComments);
 
   /**
+   * Renames a decompiler high variable (including synthetic names such as iVar1
+   * or uStack_10) and writes the name back to the Ghidra database.
+   *
+   * @param rawAddress function entry point address
+   * @param name current high-variable name as shown in decompilation tokens
+   * @param newName new name
+   * @param timeoutMs maximum decompilation time in milliseconds
+   * @return entry and new name
+   */
+  RenamedVariable renameVariable(
+      String rawAddress, String name, String newName, Integer timeoutMs);
+
+  /**
    * Closes active decompiler resources.
    */
   @Override
   void close();
+
+  /** Result of renaming a decompiler high variable. */
+  record RenamedVariable(String entry, String name) {}
 }

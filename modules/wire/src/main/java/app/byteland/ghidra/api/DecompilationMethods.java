@@ -6,6 +6,7 @@ import static app.byteland.ghidra.api.ApiRegistry.optionalText;
 import static app.byteland.ghidra.api.ApiRegistry.selector;
 import static app.byteland.ghidra.api.ApiRegistry.text;
 
+import app.byteland.ghidra.api.ApiMethod.MethodEffects;
 import app.byteland.ghidra.service.decompilation.DecompilationResource;
 import app.byteland.ghidra.service.decompilation.DecompilationService;
 import java.util.List;
@@ -73,5 +74,45 @@ final class DecompilationMethods implements ApiMethodProvider {
                     },
                     integer(request, "timeout_ms", DecompilationService.DEFAULT_TIMEOUT_MS),
                     bool(request, "include_comments").orElse(false)));
+    Map<String, Object> renameInput =
+        ApiSchemaCatalog.input(
+            ApiSchemaCatalog.props(
+                ApiVocabulary.SELECTOR,
+                entrySelector,
+                ApiVocabulary.NAME,
+                WireSchema.nonBlankString(),
+                "new_name",
+                WireSchema.nonBlankString(),
+                "timeout_ms",
+                ApiSchemaCatalog.integerWithDefault(
+                    DecompilationService.MIN_TIMEOUT_MS,
+                    DecompilationService.MAX_TIMEOUT_MS,
+                    DecompilationService.DEFAULT_TIMEOUT_MS)),
+            ApiVocabulary.SELECTOR,
+            ApiVocabulary.NAME,
+            "new_name");
+    registry.writeResource(
+        "decompilation.rename_variable",
+        MethodEffects.mutation(false, false),
+        "Rename a decompiler high variable (including synthetic names such as iVar1"
+            + " or uStack_10) and write the name back to Ghidra. Set timeout_ms between"
+            + " 100 and 300000 if needed.",
+        renameInput,
+        Set.of(ApiVocabulary.ENTRY, ApiVocabulary.NAME),
+        List.of(ApiVocabulary.ENTRY, ApiVocabulary.NAME),
+        request -> {
+          var renamed =
+              registry
+                  .services()
+                  .decompilationService()
+                  .renameVariable(
+                      text(selector(request), ApiVocabulary.ENTRY),
+                      text(request, ApiVocabulary.NAME),
+                      text(request, "new_name"),
+                      integer(
+                          request, "timeout_ms", DecompilationService.DEFAULT_TIMEOUT_MS));
+          return Map.of(
+              ApiVocabulary.ENTRY, renamed.entry(), ApiVocabulary.NAME, renamed.name());
+        });
   }
 }

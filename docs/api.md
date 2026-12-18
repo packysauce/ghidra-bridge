@@ -44,7 +44,11 @@
 | `function_call.list` | `read-only` | List the callers or callees of a function. The default direction is callees. |
 | `analysis.get` | `read-only` | Get analysis data from the active program. |
 | `analysis.start` | `mutation` | Start automatic analysis of the active program. |
+| `analysis.cancel` | `lifecycle` | Request cancellation of the active analysis. Poll analysis.get until status is cancelled. |
+| `analysis.list_analyzers` | `read-only` | List analyzers available for the active program with enabled/default state. |
+| `analysis.set_options` | `mutation` | Update analysis options such as analyzer enablement and return the resulting options. |
 | `decompilation.get` | `read-only` | Decompile the function at an entry point. Set scan.timeout_ms between 100 and 300000. The default is 30000 milliseconds; Ghidra rounds up to whole seconds. Format document returns GUI lines and cursor addresses from one decompilation. By default, only pre comments and the plate comment at the entry show. Set include_comments to show all comments and to return repeatable comments; then check comments_complete and warnings. |
+| `decompilation.rename_variable` | `mutation` | Rename a decompiler high variable (including synthetic names such as iVar1 or uStack_10) and write the name back to Ghidra. Set timeout_ms between 100 and 300000 if needed. |
 | `symbol.demangle` | `mutation` | Apply native C++ names to primary symbols. Keep other names and current types. |
 | `symbol.get` | `read-only` | Get symbol data from the active program. |
 | `symbol.list` | `read-only` | List each symbol in address order. Set a range or time limit if necessary. Use next_cursor to get the next page. |

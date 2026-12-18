@@ -51,8 +51,8 @@
                           - "output_schema"
                           - "effects"
                           "type": "object"
-                        "maxItems": !!int "81"
-                        "minItems": !!int "81"
+                        "maxItems": !!int "85"
+                        "minItems": !!int "85"
                         "type": "array"
                     "required":
                     - "interface_version"
@@ -4533,9 +4533,11 @@
                       "analyzed":
                         "type": "boolean"
                       "finished_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "kind":
                         "type": "string"
                       "progress":
@@ -4543,9 +4545,11 @@
                         "minimum": !!float "0.0"
                         "type": "number"
                       "started_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "status":
                         "type": "string"
                       "task_id":
@@ -4612,9 +4616,11 @@
                       "analyzed":
                         "type": "boolean"
                       "finished_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "kind":
                         "type": "string"
                       "progress":
@@ -4622,15 +4628,241 @@
                         "minimum": !!float "0.0"
                         "type": "number"
                       "started_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "status":
                         "type": "string"
                       "task_id":
                         "type": "string"
                     "required":
                     - "kind"
+                    "type": "object"
+                  - "$defs":
+                      "data_type_reference":
+                        "oneOf":
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "named"
+                              "type": "string"
+                            "name":
+                              "minLength": !!int "1"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          - "name"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "pointer"
+                              "type": "string"
+                            "target":
+                              "$ref": "#/$defs/data_type_reference"
+                          "required":
+                          - "kind"
+                          - "target"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "count":
+                              "maximum": !!int "2147483647"
+                              "minimum": !!int "1"
+                              "type": "integer"
+                            "element":
+                              "$ref": "#/$defs/data_type_reference"
+                            "kind":
+                              "enum":
+                              - "array"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          - "element"
+                          - "count"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "untyped_pointer"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          "type": "object"
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "analyzed":
+                        "type": "boolean"
+                      "finished_at":
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
+                      "kind":
+                        "type": "string"
+                      "progress":
+                        "maximum": !!float "100.0"
+                        "minimum": !!float "0.0"
+                        "type": "number"
+                      "started_at":
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
+                      "status":
+                        "type": "string"
+                      "task_id":
+                        "type": "string"
+                    "required":
+                    - "kind"
+                    "type": "object"
+                  - "$defs":
+                      "data_type_reference":
+                        "oneOf":
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "named"
+                              "type": "string"
+                            "name":
+                              "minLength": !!int "1"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          - "name"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "pointer"
+                              "type": "string"
+                            "target":
+                              "$ref": "#/$defs/data_type_reference"
+                          "required":
+                          - "kind"
+                          - "target"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "count":
+                              "maximum": !!int "2147483647"
+                              "minimum": !!int "1"
+                              "type": "integer"
+                            "element":
+                              "$ref": "#/$defs/data_type_reference"
+                            "kind":
+                              "enum":
+                              - "array"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          - "element"
+                          - "count"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "untyped_pointer"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          "type": "object"
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "items":
+                        "items":
+                          "$defs":
+                            "data_type_reference":
+                              "oneOf":
+                              - "additionalProperties": !!bool "false"
+                                "properties":
+                                  "kind":
+                                    "enum":
+                                    - "named"
+                                    "type": "string"
+                                  "name":
+                                    "minLength": !!int "1"
+                                    "type": "string"
+                                "required":
+                                - "kind"
+                                - "name"
+                                "type": "object"
+                              - "additionalProperties": !!bool "false"
+                                "properties":
+                                  "kind":
+                                    "enum":
+                                    - "pointer"
+                                    "type": "string"
+                                  "target":
+                                    "$ref": "#/$defs/data_type_reference"
+                                "required":
+                                - "kind"
+                                - "target"
+                                "type": "object"
+                              - "additionalProperties": !!bool "false"
+                                "properties":
+                                  "count":
+                                    "maximum": !!int "2147483647"
+                                    "minimum": !!int "1"
+                                    "type": "integer"
+                                  "element":
+                                    "$ref": "#/$defs/data_type_reference"
+                                  "kind":
+                                    "enum":
+                                    - "array"
+                                    "type": "string"
+                                "required":
+                                - "kind"
+                                - "element"
+                                - "count"
+                                "type": "object"
+                              - "additionalProperties": !!bool "false"
+                                "properties":
+                                  "kind":
+                                    "enum":
+                                    - "untyped_pointer"
+                                    "type": "string"
+                                "required":
+                                - "kind"
+                                "type": "object"
+                          "additionalProperties": !!bool "false"
+                          "properties":
+                            "can_analyze":
+                              "type": "boolean"
+                            "default_enabled":
+                              "type": "boolean"
+                            "description":
+                              "type": "string"
+                            "enabled":
+                              "type": "boolean"
+                            "name":
+                              "type": "string"
+                          "required":
+                          - "name"
+                          "type": "object"
+                        "maxItems": !!int "2147483647"
+                        "minItems": !!int "0"
+                        "type": "array"
+                    "required":
+                    - "items"
+                    "type": "object"
+                  - "additionalProperties": !!bool "false"
+                    "properties":
+                      "options":
+                        "additionalProperties": !!bool "true"
+                        "type": "object"
+                    "required":
+                    - "options"
                     "type": "object"
                   - "$defs":
                       "data_type_reference":
@@ -4942,6 +5174,70 @@
                         "type": "array"
                     "required":
                     - "entry"
+                    "type": "object"
+                  - "$defs":
+                      "data_type_reference":
+                        "oneOf":
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "named"
+                              "type": "string"
+                            "name":
+                              "minLength": !!int "1"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          - "name"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "pointer"
+                              "type": "string"
+                            "target":
+                              "$ref": "#/$defs/data_type_reference"
+                          "required":
+                          - "kind"
+                          - "target"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "count":
+                              "maximum": !!int "2147483647"
+                              "minimum": !!int "1"
+                              "type": "integer"
+                            "element":
+                              "$ref": "#/$defs/data_type_reference"
+                            "kind":
+                              "enum":
+                              - "array"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          - "element"
+                          - "count"
+                          "type": "object"
+                        - "additionalProperties": !!bool "false"
+                          "properties":
+                            "kind":
+                              "enum":
+                              - "untyped_pointer"
+                              "type": "string"
+                          "required":
+                          - "kind"
+                          "type": "object"
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "entry":
+                        "type": "string"
+                      "name":
+                        "type": "string"
+                    "required":
+                    - "entry"
+                    - "name"
                     "type": "object"
                   - "additionalProperties": !!bool "false"
                     "properties":
@@ -7721,9 +8017,11 @@
                         "minimum": !!int "0"
                         "type": "integer"
                       "finished_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "id":
                         "type": "string"
                       "name":
@@ -7733,9 +8031,11 @@
                       "path":
                         "type": "string"
                       "started_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "status":
                         "type": "string"
                     "required":
@@ -7810,9 +8110,11 @@
                         "minimum": !!int "0"
                         "type": "integer"
                       "finished_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "id":
                         "type": "string"
                       "name":
@@ -7822,9 +8124,11 @@
                       "path":
                         "type": "string"
                       "started_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "status":
                         "type": "string"
                     "required":
@@ -7899,9 +8203,11 @@
                         "minimum": !!int "0"
                         "type": "integer"
                       "finished_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "id":
                         "type": "string"
                       "name":
@@ -7911,9 +8217,11 @@
                       "path":
                         "type": "string"
                       "started_at":
-                        "maximum": !!int "9223372036854775807"
-                        "minimum": !!int "0"
-                        "type": "integer"
+                        "oneOf":
+                        - "maximum": !!int "9223372036854775807"
+                          "minimum": !!int "0"
+                          "type": "integer"
+                        - "type": "string"
                       "status":
                         "type": "string"
                     "required":
@@ -13363,6 +13671,270 @@
                 "const": "2.0"
                 "type": "string"
               "method":
+                "const": "analysis.cancel"
+                "type": "string"
+              "params":
+                "$defs":
+                  "data_type_reference":
+                    "oneOf":
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "named"
+                          "type": "string"
+                        "name":
+                          "minLength": !!int "1"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "name"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "pointer"
+                          "type": "string"
+                        "target":
+                          "$ref": "#/$defs/data_type_reference"
+                      "required":
+                      - "kind"
+                      - "target"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "count":
+                          "maximum": !!int "2147483647"
+                          "minimum": !!int "1"
+                          "type": "integer"
+                        "element":
+                          "$ref": "#/$defs/data_type_reference"
+                        "kind":
+                          "enum":
+                          - "array"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "element"
+                      - "count"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "untyped_pointer"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      "type": "object"
+                "additionalProperties": !!bool "false"
+                "properties":
+                  "projection":
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "fields":
+                        "items":
+                          "minLength": !!int "1"
+                          "type": "string"
+                        "maxItems": !!int "256"
+                        "minItems": !!int "1"
+                        "type": "array"
+                    "type": "object"
+                "type": "object"
+            "required":
+            - "jsonrpc"
+            - "id"
+            - "method"
+            - "params"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "id":
+                "oneOf":
+                - "minLength": !!int "1"
+                  "type": "string"
+                - "type": "number"
+              "jsonrpc":
+                "const": "2.0"
+                "type": "string"
+              "method":
+                "const": "analysis.list_analyzers"
+                "type": "string"
+              "params":
+                "$defs":
+                  "data_type_reference":
+                    "oneOf":
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "named"
+                          "type": "string"
+                        "name":
+                          "minLength": !!int "1"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "name"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "pointer"
+                          "type": "string"
+                        "target":
+                          "$ref": "#/$defs/data_type_reference"
+                      "required":
+                      - "kind"
+                      - "target"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "count":
+                          "maximum": !!int "2147483647"
+                          "minimum": !!int "1"
+                          "type": "integer"
+                        "element":
+                          "$ref": "#/$defs/data_type_reference"
+                        "kind":
+                          "enum":
+                          - "array"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "element"
+                      - "count"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "untyped_pointer"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      "type": "object"
+                "additionalProperties": !!bool "false"
+                "properties":
+                  "projection":
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "fields":
+                        "items":
+                          "enum":
+                          - "can_analyze"
+                          - "default_enabled"
+                          - "description"
+                          - "enabled"
+                          - "name"
+                          "type": "string"
+                        "maxItems": !!int "256"
+                        "minItems": !!int "1"
+                        "type": "array"
+                        "uniqueItems": !!bool "true"
+                    "type": "object"
+                "type": "object"
+            "required":
+            - "jsonrpc"
+            - "id"
+            - "method"
+            - "params"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "id":
+                "oneOf":
+                - "minLength": !!int "1"
+                  "type": "string"
+                - "type": "number"
+              "jsonrpc":
+                "const": "2.0"
+                "type": "string"
+              "method":
+                "const": "analysis.set_options"
+                "type": "string"
+              "params":
+                "$defs":
+                  "data_type_reference":
+                    "oneOf":
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "named"
+                          "type": "string"
+                        "name":
+                          "minLength": !!int "1"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "name"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "pointer"
+                          "type": "string"
+                        "target":
+                          "$ref": "#/$defs/data_type_reference"
+                      "required":
+                      - "kind"
+                      - "target"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "count":
+                          "maximum": !!int "2147483647"
+                          "minimum": !!int "1"
+                          "type": "integer"
+                        "element":
+                          "$ref": "#/$defs/data_type_reference"
+                        "kind":
+                          "enum":
+                          - "array"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "element"
+                      - "count"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "untyped_pointer"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      "type": "object"
+                "additionalProperties": !!bool "false"
+                "properties":
+                  "options":
+                    "additionalProperties": !!bool "true"
+                    "type": "object"
+                "required":
+                - "options"
+                "type": "object"
+            "required":
+            - "jsonrpc"
+            - "id"
+            - "method"
+            - "params"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "id":
+                "oneOf":
+                - "minLength": !!int "1"
+                  "type": "string"
+                - "type": "number"
+              "jsonrpc":
+                "const": "2.0"
+                "type": "string"
+              "method":
                 "const": "decompilation.get"
                 "type": "string"
               "params":
@@ -13473,6 +14045,111 @@
                     "type": "object"
                 "required":
                 - "selector"
+                "type": "object"
+            "required":
+            - "jsonrpc"
+            - "id"
+            - "method"
+            - "params"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "id":
+                "oneOf":
+                - "minLength": !!int "1"
+                  "type": "string"
+                - "type": "number"
+              "jsonrpc":
+                "const": "2.0"
+                "type": "string"
+              "method":
+                "const": "decompilation.rename_variable"
+                "type": "string"
+              "params":
+                "$defs":
+                  "data_type_reference":
+                    "oneOf":
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "named"
+                          "type": "string"
+                        "name":
+                          "minLength": !!int "1"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "name"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "pointer"
+                          "type": "string"
+                        "target":
+                          "$ref": "#/$defs/data_type_reference"
+                      "required":
+                      - "kind"
+                      - "target"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "count":
+                          "maximum": !!int "2147483647"
+                          "minimum": !!int "1"
+                          "type": "integer"
+                        "element":
+                          "$ref": "#/$defs/data_type_reference"
+                        "kind":
+                          "enum":
+                          - "array"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      - "element"
+                      - "count"
+                      "type": "object"
+                    - "additionalProperties": !!bool "false"
+                      "properties":
+                        "kind":
+                          "enum":
+                          - "untyped_pointer"
+                          "type": "string"
+                      "required":
+                      - "kind"
+                      "type": "object"
+                "additionalProperties": !!bool "false"
+                "properties":
+                  "name":
+                    "minLength": !!int "1"
+                    "type": "string"
+                  "new_name":
+                    "minLength": !!int "1"
+                    "type": "string"
+                  "scan":
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "timeout_ms":
+                        "default": !!int "30000"
+                        "maximum": !!int "300000"
+                        "minimum": !!int "100"
+                        "type": "integer"
+                    "type": "object"
+                  "selector":
+                    "additionalProperties": !!bool "false"
+                    "properties":
+                      "entry":
+                        "minLength": !!int "1"
+                        "type": "string"
+                    "required":
+                    - "entry"
+                    "type": "object"
+                "required":
+                - "selector"
+                - "name"
+                - "new_name"
                 "type": "object"
             "required":
             - "jsonrpc"
@@ -20199,6 +20876,41 @@
                           "arguments":
                             "additionalProperties": !!bool "false"
                             "properties":
+                              "projection":
+                                "additionalProperties": !!bool "false"
+                                "properties":
+                                  "fields":
+                                    "items":
+                                      "enum":
+                                      - "can_analyze"
+                                      - "default_enabled"
+                                      - "description"
+                                      - "enabled"
+                                      - "name"
+                                      "type": "string"
+                                    "maxItems": !!int "256"
+                                    "minItems": !!int "1"
+                                    "type": "array"
+                                    "uniqueItems": !!bool "true"
+                                "type": "object"
+                            "type": "object"
+                          "id":
+                            "minLength": !!int "1"
+                            "type": "string"
+                          "method":
+                            "enum":
+                            - "analysis.list_analyzers"
+                            "type": "string"
+                        "required":
+                        - "id"
+                        - "method"
+                        - "arguments"
+                        "type": "object"
+                      - "additionalProperties": !!bool "false"
+                        "properties":
+                          "arguments":
+                            "additionalProperties": !!bool "false"
+                            "properties":
                               "format":
                                 "enum":
                                 - "document"
@@ -20257,6 +20969,52 @@
                           "method":
                             "enum":
                             - "decompilation.get"
+                            "type": "string"
+                        "required":
+                        - "id"
+                        - "method"
+                        - "arguments"
+                        "type": "object"
+                      - "additionalProperties": !!bool "false"
+                        "properties":
+                          "arguments":
+                            "additionalProperties": !!bool "false"
+                            "properties":
+                              "name":
+                                "minLength": !!int "1"
+                                "type": "string"
+                              "new_name":
+                                "minLength": !!int "1"
+                                "type": "string"
+                              "scan":
+                                "additionalProperties": !!bool "false"
+                                "properties":
+                                  "timeout_ms":
+                                    "default": !!int "30000"
+                                    "maximum": !!int "300000"
+                                    "minimum": !!int "100"
+                                    "type": "integer"
+                                "type": "object"
+                              "selector":
+                                "additionalProperties": !!bool "false"
+                                "properties":
+                                  "entry":
+                                    "minLength": !!int "1"
+                                    "type": "string"
+                                "required":
+                                - "entry"
+                                "type": "object"
+                            "required":
+                            - "selector"
+                            - "name"
+                            - "new_name"
+                            "type": "object"
+                          "id":
+                            "minLength": !!int "1"
+                            "type": "string"
+                          "method":
+                            "enum":
+                            - "decompilation.rename_variable"
                             "type": "string"
                         "required":
                         - "id"
@@ -22854,6 +23612,169 @@
       "required":
       - "items"
       "type": "object"
+  "analysis.cancel":
+    "description": "Request cancellation of the active analysis. Poll analysis.get\
+      \ until status is cancelled."
+    "effects":
+      "allowed_during_analysis": !!bool "true"
+      "destructive": !!bool "false"
+      "idempotent": !!bool "true"
+      "mutates_program": !!bool "false"
+      "read_only": !!bool "false"
+      "requires_transaction": !!bool "false"
+    "input_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "projection":
+          "additionalProperties": !!bool "false"
+          "properties":
+            "fields":
+              "items":
+                "minLength": !!int "1"
+                "type": "string"
+              "maxItems": !!int "256"
+              "minItems": !!int "1"
+              "type": "array"
+          "type": "object"
+      "type": "object"
+    "output_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "analyzed":
+          "type": "boolean"
+        "finished_at":
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
+        "kind":
+          "type": "string"
+        "progress":
+          "maximum": !!float "100.0"
+          "minimum": !!float "0.0"
+          "type": "number"
+        "started_at":
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
+        "status":
+          "type": "string"
+        "task_id":
+          "type": "string"
+      "required":
+      - "kind"
+      "type": "object"
   "analysis.get":
     "description": "Get analysis data from the active program."
     "effects":
@@ -23000,9 +23921,11 @@
         "analyzed":
           "type": "boolean"
         "finished_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "kind":
           "type": "string"
         "progress":
@@ -23010,15 +23933,318 @@
           "minimum": !!float "0.0"
           "type": "number"
         "started_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "status":
           "type": "string"
         "task_id":
           "type": "string"
       "required":
       - "kind"
+      "type": "object"
+  "analysis.list_analyzers":
+    "description": "List analyzers available for the active program with\
+      \ enabled/default state."
+    "effects":
+      "allowed_during_analysis": !!bool "true"
+      "destructive": !!bool "false"
+      "idempotent": !!bool "true"
+      "mutates_program": !!bool "false"
+      "read_only": !!bool "true"
+      "requires_transaction": !!bool "false"
+    "input_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "projection":
+          "additionalProperties": !!bool "false"
+          "properties":
+            "fields":
+              "items":
+                "enum":
+                - "can_analyze"
+                - "default_enabled"
+                - "description"
+                - "enabled"
+                - "name"
+                "type": "string"
+              "maxItems": !!int "256"
+              "minItems": !!int "1"
+              "type": "array"
+              "uniqueItems": !!bool "true"
+          "type": "object"
+      "type": "object"
+    "output_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "items":
+          "items":
+            "$defs":
+              "data_type_reference":
+                "oneOf":
+                - "additionalProperties": !!bool "false"
+                  "properties":
+                    "kind":
+                      "enum":
+                      - "named"
+                      "type": "string"
+                    "name":
+                      "minLength": !!int "1"
+                      "type": "string"
+                  "required":
+                  - "kind"
+                  - "name"
+                  "type": "object"
+                - "additionalProperties": !!bool "false"
+                  "properties":
+                    "kind":
+                      "enum":
+                      - "pointer"
+                      "type": "string"
+                    "target":
+                      "$ref": "#/$defs/data_type_reference"
+                  "required":
+                  - "kind"
+                  - "target"
+                  "type": "object"
+                - "additionalProperties": !!bool "false"
+                  "properties":
+                    "count":
+                      "maximum": !!int "2147483647"
+                      "minimum": !!int "1"
+                      "type": "integer"
+                    "element":
+                      "$ref": "#/$defs/data_type_reference"
+                    "kind":
+                      "enum":
+                      - "array"
+                      "type": "string"
+                  "required":
+                  - "kind"
+                  - "element"
+                  - "count"
+                  "type": "object"
+                - "additionalProperties": !!bool "false"
+                  "properties":
+                    "kind":
+                      "enum":
+                      - "untyped_pointer"
+                      "type": "string"
+                  "required":
+                  - "kind"
+                  "type": "object"
+            "additionalProperties": !!bool "false"
+            "properties":
+              "can_analyze":
+                "type": "boolean"
+              "default_enabled":
+                "type": "boolean"
+              "description":
+                "type": "string"
+              "enabled":
+                "type": "boolean"
+              "name":
+                "type": "string"
+            "required":
+            - "name"
+            "type": "object"
+          "maxItems": !!int "2147483647"
+          "minItems": !!int "0"
+          "type": "array"
+      "required":
+      - "items"
+      "type": "object"
+  "analysis.set_options":
+    "description": "Update analysis options such as analyzer enablement\
+      \ and return the resulting options."
+    "effects":
+      "allowed_during_analysis": !!bool "false"
+      "destructive": !!bool "false"
+      "idempotent": !!bool "false"
+      "mutates_program": !!bool "true"
+      "read_only": !!bool "false"
+      "requires_transaction": !!bool "false"
+    "input_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "options":
+          "additionalProperties": !!bool "true"
+          "type": "object"
+      "required":
+      - "options"
+      "type": "object"
+    "output_schema":
+      "additionalProperties": !!bool "false"
+      "properties":
+        "options":
+          "additionalProperties": !!bool "true"
+          "type": "object"
+      "required":
+      - "options"
       "type": "object"
   "analysis.start":
     "description": "Start automatic analysis of the active program."
@@ -23154,9 +24380,11 @@
         "analyzed":
           "type": "boolean"
         "finished_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "kind":
           "type": "string"
         "progress":
@@ -23164,9 +24392,11 @@
           "minimum": !!float "0.0"
           "type": "number"
         "started_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "status":
           "type": "string"
         "task_id":
@@ -25343,6 +26573,41 @@
                 "arguments":
                   "additionalProperties": !!bool "false"
                   "properties":
+                    "projection":
+                      "additionalProperties": !!bool "false"
+                      "properties":
+                        "fields":
+                          "items":
+                            "enum":
+                            - "can_analyze"
+                            - "default_enabled"
+                            - "description"
+                            - "enabled"
+                            - "name"
+                            "type": "string"
+                          "maxItems": !!int "256"
+                          "minItems": !!int "1"
+                          "type": "array"
+                          "uniqueItems": !!bool "true"
+                      "type": "object"
+                  "type": "object"
+                "id":
+                  "minLength": !!int "1"
+                  "type": "string"
+                "method":
+                  "enum":
+                  - "analysis.list_analyzers"
+                  "type": "string"
+              "required":
+              - "id"
+              - "method"
+              - "arguments"
+              "type": "object"
+            - "additionalProperties": !!bool "false"
+              "properties":
+                "arguments":
+                  "additionalProperties": !!bool "false"
+                  "properties":
                     "format":
                       "enum":
                       - "document"
@@ -25401,6 +26666,52 @@
                 "method":
                   "enum":
                   - "decompilation.get"
+                  "type": "string"
+              "required":
+              - "id"
+              - "method"
+              - "arguments"
+              "type": "object"
+            - "additionalProperties": !!bool "false"
+              "properties":
+                "arguments":
+                  "additionalProperties": !!bool "false"
+                  "properties":
+                    "name":
+                      "minLength": !!int "1"
+                      "type": "string"
+                    "new_name":
+                      "minLength": !!int "1"
+                      "type": "string"
+                    "scan":
+                      "additionalProperties": !!bool "false"
+                      "properties":
+                        "timeout_ms":
+                          "default": !!int "30000"
+                          "maximum": !!int "300000"
+                          "minimum": !!int "100"
+                          "type": "integer"
+                      "type": "object"
+                    "selector":
+                      "additionalProperties": !!bool "false"
+                      "properties":
+                        "entry":
+                          "minLength": !!int "1"
+                          "type": "string"
+                      "required":
+                      - "entry"
+                      "type": "object"
+                  "required":
+                  - "selector"
+                  - "name"
+                  - "new_name"
+                  "type": "object"
+                "id":
+                  "minLength": !!int "1"
+                  "type": "string"
+                "method":
+                  "enum":
+                  - "decompilation.rename_variable"
                   "type": "string"
               "required":
               - "id"
@@ -32843,6 +34154,168 @@
       "required":
       - "entry"
       "type": "object"
+  "decompilation.rename_variable":
+    "description": "Rename a decompiler high variable (including synthetic\
+      \ names such as iVar1 or uStack_10) and write the name back to Ghidra.\
+      \ Set timeout_ms between 100 and 300000 if needed."
+    "effects":
+      "allowed_during_analysis": !!bool "false"
+      "destructive": !!bool "false"
+      "idempotent": !!bool "false"
+      "mutates_program": !!bool "true"
+      "read_only": !!bool "false"
+      "requires_transaction": !!bool "true"
+    "input_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "name":
+          "minLength": !!int "1"
+          "type": "string"
+        "new_name":
+          "minLength": !!int "1"
+          "type": "string"
+        "scan":
+          "additionalProperties": !!bool "false"
+          "properties":
+            "timeout_ms":
+              "default": !!int "30000"
+              "maximum": !!int "300000"
+              "minimum": !!int "100"
+              "type": "integer"
+          "type": "object"
+        "selector":
+          "additionalProperties": !!bool "false"
+          "properties":
+            "entry":
+              "minLength": !!int "1"
+              "type": "string"
+          "required":
+          - "entry"
+          "type": "object"
+      "required":
+      - "selector"
+      - "name"
+      - "new_name"
+      "type": "object"
+    "output_schema":
+      "$defs":
+        "data_type_reference":
+          "oneOf":
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "named"
+                "type": "string"
+              "name":
+                "minLength": !!int "1"
+                "type": "string"
+            "required":
+            - "kind"
+            - "name"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "pointer"
+                "type": "string"
+              "target":
+                "$ref": "#/$defs/data_type_reference"
+            "required":
+            - "kind"
+            - "target"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "count":
+                "maximum": !!int "2147483647"
+                "minimum": !!int "1"
+                "type": "integer"
+              "element":
+                "$ref": "#/$defs/data_type_reference"
+              "kind":
+                "enum":
+                - "array"
+                "type": "string"
+            "required":
+            - "kind"
+            - "element"
+            - "count"
+            "type": "object"
+          - "additionalProperties": !!bool "false"
+            "properties":
+              "kind":
+                "enum":
+                - "untyped_pointer"
+                "type": "string"
+            "required":
+            - "kind"
+            "type": "object"
+      "additionalProperties": !!bool "false"
+      "properties":
+        "entry":
+          "type": "string"
+        "name":
+          "type": "string"
+      "required":
+      - "entry"
+      - "name"
+      "type": "object"
   "flow_override.list":
     "description": "List stored flow overrides. Select an address, function,\
       \ or range. Use next_cursor to get the next page."
@@ -38533,8 +40006,8 @@
             - "output_schema"
             - "effects"
             "type": "object"
-          "maxItems": !!int "81"
-          "minItems": !!int "81"
+          "maxItems": !!int "85"
+          "minItems": !!int "85"
           "type": "array"
       "required":
       - "interface_version"
@@ -40608,9 +42081,11 @@
           "minimum": !!int "0"
           "type": "integer"
         "finished_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "id":
           "type": "string"
         "name":
@@ -40620,9 +42095,11 @@
         "path":
           "type": "string"
         "started_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "status":
           "type": "string"
       "required":
@@ -41029,9 +42506,11 @@
           "minimum": !!int "0"
           "type": "integer"
         "finished_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "id":
           "type": "string"
         "name":
@@ -41041,9 +42520,11 @@
         "path":
           "type": "string"
         "started_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "status":
           "type": "string"
       "required":
@@ -41619,9 +43100,11 @@
           "minimum": !!int "0"
           "type": "integer"
         "finished_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "id":
           "type": "string"
         "name":
@@ -41631,9 +43114,11 @@
         "path":
           "type": "string"
         "started_at":
-          "maximum": !!int "9223372036854775807"
-          "minimum": !!int "0"
-          "type": "integer"
+          "oneOf":
+          - "maximum": !!int "9223372036854775807"
+            "minimum": !!int "0"
+            "type": "integer"
+          - "type": "string"
         "status":
           "type": "string"
       "required":

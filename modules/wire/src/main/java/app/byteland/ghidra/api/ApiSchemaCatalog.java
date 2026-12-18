@@ -444,13 +444,15 @@ final class ApiSchemaCatalog {
             "data_type_count",
             ORDINAL,
             "elapsed_ms",
-            "exit_code",
-            "started_at",
-            "finished_at")
+            "exit_code")
         .contains(field)) {
       return WireSchema.integer(0, Long.MAX_VALUE);
     }
     if (OPERAND_INDEX.equals(field)) return WireSchema.integer(-1, Integer.MAX_VALUE);
+    if (Set.of("started_at", "finished_at").contains(field)) {
+      return WireSchema.oneOf(
+          WireSchema.integer(0, Long.MAX_VALUE), WireSchema.string());
+    }
     if (Set.of(
             "read",
             "write",
@@ -471,7 +473,10 @@ final class ApiSchemaCatalog {
             "system",
             "completed",
             "comments_complete",
-            "analyzed")
+            "analyzed",
+            "enabled",
+            "default_enabled",
+            "can_analyze")
         .contains(field)) {
       return WireSchema.bool();
     }

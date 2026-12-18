@@ -10,6 +10,12 @@ import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
+import ghidra.program.model.pcode.HighFunction;
+import ghidra.program.model.pcode.HighFunctionDBUtil;
+import ghidra.program.model.pcode.HighSymbol;
+import ghidra.program.model.symbol.SourceType;
+import ghidra.util.exception.DuplicateNameException;
+import ghidra.util.exception.InvalidInputException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,6 +58,71 @@ public final class DecompilationServiceImpl implements DecompilationService {
       throw new NoSuchElementException("function not found");
     }
     return decompile(function, timeout, format, includeComments);
+  }
+
+  @Override
+  public RenamedVariable renameVariable(
+      String rawAddress, String name, String newName, Integer timeoutMs) {
+    int timeout = timeoutMs == null ? DEFAULT_TIMEOUT_MS : timeoutMs;
+    if (timeout < MIN_TIMEOUT_MS || timeout > MAX_TIMEOUT_MS) {
+      throw new IllegalArgumentException(
+          "timeoutMs must be in " + MIN_TIMEOUT_MS + ".." + MAX_TIMEOUT_MS);
+    }
+    if (name == null || name.isBlank()) {
+      throw new IllegalArgumentException("name must not be blank");
+    }
+    if (newName == null || newName.isBlank()) {
+      throw new IllegalArgumentException("new_name must not be blank");
+    }
+    Function function = context.script().getFunctionAt(context.parseAddress(rawAddress));
+    if (function == null) {
+      throw new NoSuchElementException("function not found");
+    }
+    try (LeasePool.Lease<DecompInterface> lease = decompilerPool.acquire()) {
+      DecompInterface decompiler = lease.value();
+      applyCommentMode(decompiler, true);
+      flushCacheIfNeeded(decompiler, function.getProgram());
+      DecompileResults results =
+          decompiler.decompileFunction(function, GhidraTimeout.secondsForMilliseconds(timeout), null);
+      HighFunction highFunction = results == null ? null : results.getHighFunction();
+      if (highFunction == null) {
+        throw new IllegalStateException("decompilation produced no high function");
+      }
+      HighSymbol symbol = findHighSymbol(highFunction, name);
+      if (symbol == null) {
+        throw new NoSuchElementException("high variable not found: " + name);
+      }
+      try {
+        HighFunctionDBUtil.updateDBVariable(
+            symbol, newName, symbol.getDataType(), SourceType.USER_DEFINED);
+      } catch (InvalidInputException | DuplicateNameException error) {
+        throw new IllegalArgumentException(
+            "unable to rename high variable: " + error.getMessage(), error);
+      }
+      return new RenamedVariable(
+          AddressUtil.canonicalAddress(function.getEntryPoint()), newName);
+    }
+  }
+
+  private static HighSymbol findHighSymbol(HighFunction highFunction, String name) {
+    if (highFunction.getLocalSymbolMap() != null) {
+      Map<String, HighSymbol> map = highFunction.getLocalSymbolMap().getNameToSymbolMap();
+      HighSymbol symbol = map == null ? null : map.get(name);
+      if (symbol != null) return symbol;
+      java.util.Iterator<HighSymbol> locals = highFunction.getLocalSymbolMap().getSymbols();
+      while (locals != null && locals.hasNext()) {
+        HighSymbol candidate = locals.next();
+        if (name.equals(candidate.getName())) return candidate;
+      }
+    }
+    if (highFunction.getGlobalSymbolMap() != null) {
+      java.util.Iterator<HighSymbol> globals = highFunction.getGlobalSymbolMap().getSymbols();
+      while (globals != null && globals.hasNext()) {
+        HighSymbol candidate = globals.next();
+        if (name.equals(candidate.getName())) return candidate;
+      }
+    }
+    return null;
   }
 
   @Override

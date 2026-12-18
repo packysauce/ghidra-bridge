@@ -5,9 +5,13 @@ import app.byteland.ghidra.adapter.ghidra.GhidraSession;
 import app.byteland.ghidra.service.analysis.AnalysisResource;
 import app.byteland.ghidra.service.analysis.AnalysisService;
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager;
+import ghidra.app.services.Analyzer;
 import ghidra.program.model.listing.Program;
 import ghidra.program.util.GhidraProgramUtilities;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -64,6 +68,76 @@ public final class AnalysisServiceImpl implements AnalysisService {
             globalStatus(
                 ghidraRunning ? AnalysisResource.Status.RUNNING : AnalysisResource.Status.IDLE);
       };
+    }
+  }
+
+  @Override
+  public AnalysisResource cancelAnalysis() {
+    synchronized (lock) {
+      if (closed) {
+        throw new IllegalStateException("analysis service is closed");
+      }
+      if (currentTask != null && currentTask.isRunning()) {
+        currentTask.cancel();
+      }
+      manager.cancelQueuedTasks();
+      return getStatus();
+    }
+  }
+
+  @Override
+  public List<AnalyzerResource> listAnalyzers() {
+    synchronized (lock) {
+      Map<String, String> current =
+          context.script().getCurrentAnalysisOptionsAndValues(program);
+      List<AnalyzerResource> result = new ArrayList<>();
+      for (Map.Entry<String, String> entry : current.entrySet()) {
+        Analyzer analyzer = manager.getAnalyzer(entry.getKey());
+        if (analyzer == null) continue;
+        boolean enabled =
+            entry.getValue() == null
+                ? analyzer.getDefaultEnablement(program)
+                : Boolean.parseBoolean(entry.getValue());
+        result.add(
+            new AnalyzerResource(
+                analyzer.getName(),
+                enabled,
+                analyzer.getDefaultEnablement(program),
+                analyzer.canAnalyze(program),
+                analyzer.getDescription()));
+      }
+      result.sort(Comparator.comparing(AnalyzerResource::name));
+      return result;
+    }
+  }
+
+  @Override
+  public Map<String, String> getOptions() {
+    synchronized (lock) {
+      return context.script().getCurrentAnalysisOptionsAndValues(program);
+    }
+  }
+
+  @Override
+  public Map<String, String> setOptions(Map<String, String> options) {
+    if (options == null || options.isEmpty()) {
+      throw new IllegalArgumentException("options must not be empty");
+    }
+    synchronized (lock) {
+      if (closed) {
+        throw new IllegalStateException("analysis service is closed");
+      }
+      if (manager.isAnalyzing()) {
+        throw new IllegalStateException("analysis is already running");
+      }
+      for (String key : options.keySet()) {
+        if (manager.getAnalyzer(key) == null) {
+          throw new IllegalArgumentException("unknown analyzer option: " + key);
+        }
+      }
+      context.script().setAnalysisOptions(program, options);
+      manager.initializeOptions();
+      return context.script().getCurrentAnalysisOptionsAndValues(program);
     }
   }
 
